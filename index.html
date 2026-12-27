@@ -2417,9 +2417,51 @@
            7. INPUT HANDLING (CLICK, PAN, ZOOM, INSPECTOR)
         ===================================================================== */
         let dragState = { active: false, moved: false, startX: 0, startY: 0, camX: 0, camY: 0 };
+        let activeTouches = new Map();
+        let pinchState = { active: false, startDist: 0, startZoom: 1, lastMidX: 0, lastMidY: 0, camX: 0, camY: 0 };
+
+        function getTouchDistance(t1, t2) {
+            return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        }
+
+        function getTouchMidpoint(t1, t2) {
+            return {
+                x: (t1.clientX + t2.clientX) * 0.5,
+                y: (t1.clientY + t2.clientY) * 0.5
+            };
+        }
+
+        function beginPinchIfReady() {
+            if (activeTouches.size < 2) {
+                pinchState.active = false;
+                return;
+            }
+            const pts = Array.from(activeTouches.values());
+            const dist = Math.max(1, getTouchDistance(pts[0], pts[1]));
+            const mid = getTouchMidpoint(pts[0], pts[1]);
+            pinchState = {
+                active: true,
+                startDist: dist,
+                startZoom: cam.zoom,
+                lastMidX: mid.x,
+                lastMidY: mid.y,
+                camX: cam.x,
+                camY: cam.y
+            };
+            dragState.active = false;
+            dragState.moved = true;
+            canvas.classList.remove('dragging');
+        }
 
         canvas.addEventListener('pointerdown', function (e) {
             ensureAudio();
+            if (e.pointerType === 'touch') {
+                activeTouches.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+                if (activeTouches.size >= 2) {
+                    beginPinchIfReady();
+                    return;
+                }
+            }
             dragState = {
                 active: true,
                 moved: false,
@@ -2432,6 +2474,23 @@
         });
 
         window.addEventListener('pointermove', function (e) {
+            if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+                activeTouches.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+            }
+
+            if (pinchState.active && activeTouches.size >= 2) {
+                const pts = Array.from(activeTouches.values());
+                const dist = Math.max(1, getTouchDistance(pts[0], pts[1]));
+                const mid = getTouchMidpoint(pts[0], pts[1]);
+                const nextZoom = Math.max(0.65, Math.min(1.65, pinchState.startZoom * (dist / pinchState.startDist)));
+                const panDx = mid.x - pinchState.lastMidX;
+                const panDy = mid.y - pinchState.lastMidY;
+                cam.zoom = nextZoom;
+                cam.x = Math.max(-540, Math.min(540, pinchState.camX + panDx));
+                cam.y = Math.max(-380, Math.min(380, pinchState.camY + panDy));
+                return;
+            }
+
             const rect = canvas.getBoundingClientRect();
             const px = e.clientX - rect.left;
             const py = e.clientY - rect.top;
@@ -2452,7 +2511,19 @@
             updateInspector(hit);
         });
 
-        window.addEventListener('pointerup', function (e) {
+        function handlePointerFinish(e) {
+            if (e.pointerType === 'touch') {
+                activeTouches.delete(e.pointerId);
+                if (pinchState.active) {
+                    if (activeTouches.size >= 2) {
+                        beginPinchIfReady();
+                    } else {
+                        pinchState.active = false;
+                        dragState.active = false;
+                    }
+                    return;
+                }
+            }
             if (!dragState.active) return;
             const wasClick = !dragState.moved;
             dragState.active = false;
@@ -2465,7 +2536,10 @@
             selectedTile = hit;
             updateInspector(hit);
             applyToolAt(hit.r, hit.c);
-        });
+        }
+
+        window.addEventListener('pointerup', handlePointerFinish);
+        window.addEventListener('pointercancel', handlePointerFinish);
 
         canvas.addEventListener('wheel', function (e) {
             e.preventDefault();

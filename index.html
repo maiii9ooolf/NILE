@@ -2252,29 +2252,40 @@
 
         function screenToGrid(px, py) {
             const m = getIsoMetrics();
-            const dx = px - m.originX;
-            const dy = py - m.originY;
             const halfW = m.tileW * 0.5;
             const halfH = m.tileH * 0.5;
-            const cExact = 0.5 * (dx / halfW + dy / halfH);
-            const rExact = 0.5 * (dy / halfH - dx / halfW);
-            const c = Math.floor(cExact);
-            const r = Math.floor(rExact);
-            if (inBounds(r, c)) return { r, c };
 
-            let best = null;
-            let bestDist = Infinity;
-            for (let rr = 0; rr < GRID_SIZE; rr++) {
-                for (let cc = 0; cc < GRID_SIZE; cc++) {
-                    const p = gridToScreen(rr, cc, state && state.grid[rr][cc] ? state.grid[rr][cc].elev : 0);
-                    const dist = Math.hypot((px - p.x) / halfW, (py - p.y) / halfH);
-                    if (dist < 0.85 && dist < bestDist) {
-                        bestDist = dist;
-                        best = { r: rr, c: cc };
-                    }
+            // Test tiles in reverse draw order (front-most first) using exact diamond hit-testing
+            const candidates = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    candidates.push(state && state.grid && state.grid[r] ? state.grid[r][c] : { r, c, elev: 0 });
                 }
             }
-            return best;
+            candidates.sort((a, b) => (b.r + b.c) - (a.r + a.c));
+
+            for (const tile of candidates) {
+                const p = gridToScreen(tile.r, tile.c, tile.elev);
+                const nx = Math.abs(px - p.x) / Math.max(1, halfW);
+                const ny = Math.abs(py - p.y) / Math.max(1, halfH);
+                if (nx + ny <= 1.0) {
+                    return { r: tile.r, c: tile.c };
+                }
+            }
+
+            // Fallback to analytical inverse transform clamped inside bounds
+            const dx = px - m.originX;
+            const dy = py - m.originY;
+            const cExact = 0.5 * (dx / halfW + dy / halfH);
+            const rExact = 0.5 * (dy / halfH - dx / halfW);
+            const c = Math.round(cExact);
+            const r = Math.round(rExact);
+            if (inBounds(r, c)) {
+                const p = gridToScreen(r, c, state && state.grid && state.grid[r] ? state.grid[r][c].elev : 0);
+                const dist = Math.hypot((px - p.x) / halfW, (py - p.y) / halfH);
+                if (dist <= 1.05) return { r, c };
+            }
+            return null;
         }
 
         function spawnFloatingAtCenter(text) {

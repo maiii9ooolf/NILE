@@ -287,6 +287,20 @@
             border-color: #fde68a;
             box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
         }
+        #btn-end-turn {
+            position: fixed;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 45;
+            border-radius: 14px 0 0 14px;
+            border-right: none;
+            padding: 14px 14px;
+            box-shadow: -6px 8px 24px rgba(19, 29, 54, 0.38);
+        }
+        #btn-end-turn:active {
+            transform: translateY(-50%) scale(0.96);
+        }
 
         .res-grid {
             display: grid;
@@ -629,7 +643,6 @@
                     </button>
                     <button type="button" id="btn-sfx" class="btn-ghost active" title="เปิด/ปิดเสียงเอฟเฟกต์" aria-label="เปิด/ปิดเสียงเอฟเฟกต์" onclick="toggleSfx()">
                         <span id="sfx-icon">🔊</span>
-                        <span>เสียง: เปิด</span>
                     </button>
                     <button type="button" class="btn-ghost" onclick="openModal('guide-modal')">
                         <span>📜</span>
@@ -719,6 +732,10 @@
             <h2>📜 คู่มือเกม</h2>
             <p><strong>เป้าหมาย:</strong> ผ่าน 4 ยุคและสร้าง <strong>มหาพีระมิด</strong> (9,999🌾 9,999🪙 9,999🧱 9,999🕉️ 9,999👥) เพื่อชนะ</p>
             <p><strong>การวางของ:</strong> เลือกการ์ด → แตะช่องว่างดูตัวอย่างสีเขียว → แตะซ้ำเพื่อยืนยัน</p>
+            <p><strong>การเล่นแต่ละเทิร์น:</strong><br>
+            1. ตรวจอาหารสุทธิ (`+ / -`), ทรัพยากร และระยะห่างจากเกณฑ์เปลี่ยนยุค<br>
+            2. เลือกช่องใช้โบนัสพื้นที่/ติดกัน 4 ทิศ (หรืออัปเกรดทับ/รื้อถอนคืนทอง 35%)<br>
+            3. กด <strong>จบเทิร์น ▶</strong> เพื่อรับผลผลิตสุทธิ หักค่าอาหารประชากร ตรวจรอบโตประชากร และเลื่อนยุคอัตโนมัติหากครบเกณฑ์</p>
             <p><strong>ผัง &amp; โบนัส:</strong> ทำเกษตรใกล้แม่น้ำ/ที่ราบอุดม • เหมืองหินกิซาลงบนเนินหินเท่านั้น • วางการ์ดประเภทเดียวกันติดกัน 4 ทิศได้โบนัสตามยุค (+10% ถึง +40%) • อัปเกรดทับหรือรื้อถอนได้ทองคืน 35%</p>
             <p><strong>เปลี่ยนยุค (หักทองจริง):</strong> ยุค 2 (200🪙/🕉️/👥) • ยุค 3 (1,000🪙/🕉️/👥) • ยุค 4 (5,000🪙/🕉️/👥)</p>
             <p><strong>ประชากร:</strong> เติบโตตามรอบยุค (+5%/5, +10%/10, +15%/15, +20%/20 เทิร์น อย่างน้อย +1👥) และใช้ค่าอาหารทุกเทิร์น</p>
@@ -2042,8 +2059,7 @@
             if (bgmIcon) bgmIcon.textContent = bgmEnabled ? '🎵' : '🔇';
             if (sfxBtn) {
                 sfxBtn.classList.toggle('active', sfxEnabled);
-                const textNode = sfxBtn.querySelector('span:last-child');
-                if (textNode) textNode.textContent = sfxEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
+                sfxBtn.setAttribute('aria-pressed', sfxEnabled ? 'true' : 'false');
             }
             if (sfxIcon) sfxIcon.textContent = sfxEnabled ? '🔊' : '🔇';
         }

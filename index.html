@@ -444,6 +444,32 @@
         }
         .overlay-tl { top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 10px; }
         .overlay-br { bottom: 10px; right: 10px; max-width: min(92vw, 390px); }
+        .resource-shortcuts {
+            position: fixed;
+            right: 0;
+            top: calc(50% + 34px);
+            z-index: 44;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+        }
+        .resource-shortcut-btn {
+            background: rgba(19, 29, 54, 0.9);
+            color: #fde68a;
+            border: 1px solid rgba(253, 230, 138, 0.45);
+            border-right: none;
+            border-radius: 12px 0 0 12px;
+            padding: 7px 11px;
+            font-size: 14px;
+            line-height: 1;
+            backdrop-filter: blur(6px);
+            box-shadow: -4px 6px 16px rgba(0, 0, 0, 0.32);
+        }
+        .resource-shortcut-btn:hover {
+            background: rgba(180, 76, 43, 0.95);
+            color: #fff;
+        }
 
         .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
 
@@ -719,6 +745,14 @@
                 <span><i class="dot" style="background:#b45309"></i>เนินหิน (+🧱)</span>
             </div>
             <div id="inspector" class="overlay-pill overlay-br">ชี้หรือแตะช่องบนแผนที่เพื่อดูข้อมูล</div>
+        </div>
+
+        <div class="resource-shortcuts" aria-label="ทางลัดการ์ดตามทรัพยากร">
+            <button type="button" class="resource-shortcut-btn" title="อาหาร" aria-label="อาหาร" onclick="jumpToResourceCard('food')">🌾</button>
+            <button type="button" class="resource-shortcut-btn" title="ทองคำ" aria-label="ทองคำ" onclick="jumpToResourceCard('gold')">🪙</button>
+            <button type="button" class="resource-shortcut-btn" title="วัสดุ" aria-label="วัสดุ" onclick="jumpToResourceCard('mat')">🧱</button>
+            <button type="button" class="resource-shortcut-btn" title="ปัญญา" aria-label="ปัญญา" onclick="jumpToResourceCard('wisdom')">🕉️</button>
+            <button type="button" class="resource-shortcut-btn" title="ประชากร" aria-label="ประชากร" onclick="jumpToResourceCard('pop')">👥</button>
         </div>
 
         <div id="hint-bar" class="hint">
@@ -2707,10 +2741,10 @@
             const categoryInfo = (b) => {
                 if (b.id === 'demolish') return { rank: 5, label: 'รื้อถอน' };
                 if (b.id === 'quarry_drill' || b.id === 'foundry') return { rank: 2, label: '🧱 วัสดุ' };
-                if (b.id === 'farm' || b.id === 'granary' || b.id === 'terraced_farm' || b.id === 'aqueduct_orchard' || b.id === 'royal_gardens') return { rank: 1, label: '🌾 อาหาร' };
-                if (b.id === 'bazaar' || b.id === 'grand_bazaar' || b.id === 'guildhall' || b.id === 'caravanserai') return { rank: 3, label: '🪙 ทองคำ' };
-                if (b.id === 'bath' || b.id === 'archive' || b.id === 'temple' || b.id === 'gurukul' || b.id === 'observatory' || b.id === 'taj') return { rank: 4, label: '🕉️ ปัญญา' };
-                return { rank: 0, label: '👥 ประชากร' };
+                if (b.id === 'farm' || b.id === 'granary' || b.id === 'terraced_farm' || b.id === 'aqueduct_orchard' || b.id === 'royal_gardens') return { rank: 0, label: '🌾 อาหาร' };
+                if (b.id === 'bazaar' || b.id === 'grand_bazaar' || b.id === 'guildhall' || b.id === 'caravanserai') return { rank: 1, label: '🪙 ทองคำ' };
+                if (b.id === 'bath' || b.id === 'archive' || b.id === 'temple' || b.id === 'gurukul' || b.id === 'observatory' || b.id === 'taj') return { rank: 3, label: '🕉️ ปัญญา' };
+                return { rank: 4, label: '👥 ประชากร' };
             };
 
             const sortedBuildings = BUILDINGS.slice().sort((a, b) => {
@@ -2738,6 +2772,8 @@
 
                 const card = document.createElement('button');
                 card.type = 'button';
+                card.dataset.buildingId = b.id;
+                card.dataset.catRank = String(cat.rank);
                 card.className = 'build-card' +
                     (isSelected ? ' selected' : '') +
                     (locked ? ' locked' : '') +
@@ -2780,6 +2816,45 @@
                 list.appendChild(card);
             }
         }
+
+        window.jumpToResourceCard = function (resourceKey) {
+            ensureAudio();
+            const rankMap = {
+                food: 0,
+                gold: 1,
+                mat: 2,
+                wisdom: 3,
+                pop: 4
+            };
+            const labelMap = {
+                pop: '👥 ประชากร',
+                food: '🌾 อาหาร',
+                mat: '🧱 วัสดุ',
+                gold: '🪙 ทองคำ',
+                wisdom: '🕉️ ปัญญา'
+            };
+            const targetRank = rankMap[resourceKey];
+            if (targetRank === undefined) return;
+
+            const list = document.getElementById('dock-list');
+            if (!list) return;
+
+            const cards = Array.from(list.querySelectorAll('.build-card'));
+            const matchCard = cards.find(el => Number(el.dataset.catRank) === targetRank);
+            if (!matchCard) return;
+
+            const buildingId = matchCard.dataset.buildingId;
+            if (buildingId && BUILDING_MAP[buildingId]) {
+                selectedTool = buildingId;
+                expandedTool = buildingId;
+                stagedTile = null;
+                renderDock();
+            }
+
+            const updatedCard = list.querySelector(`.build-card[data-building-id="${buildingId}"]`) || matchCard;
+            updatedCard.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+            setHint(`🔎 ทางลัด ${labelMap[resourceKey]}: เลื่อนไปยัง ${BUILDING_MAP[buildingId].icon} ${BUILDING_MAP[buildingId].name}`);
+        };
 
         window.newMapGame = function () {
             pendingPlacement = null;

@@ -1,0 +1,2797 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nile: Dawn of the Pharaohs</title>
+    <style>
+        /* Design tokens & reset with zero external dependencies */
+        :root {
+            --bg-sand: #f4ece0;
+            --bg-sand-2: #e7d7be;
+            --ink: #241d18;
+            --muted: #5c4f44;
+            --indigo-900: #131d36;
+            --indigo-800: #1e2d52;
+            --indigo-700: #2b4173;
+            --terracotta: #b44c2b;
+            --terracotta-dark: #863319;
+            --saffron: #d97706;
+            --gold: #f59e0b;
+            --emerald: #10b981;
+            --sky: #38bdf8;
+            --border: #c8a66b;
+            --shadow: 0 12px 28px rgba(19, 29, 54, 0.16);
+            --radius: 14px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+            background:
+                radial-gradient(rgba(180, 76, 43, 0.08) 1px, transparent 1px),
+                radial-gradient(rgba(217, 119, 6, 0.07) 1px, transparent 1px),
+                linear-gradient(180deg, var(--bg-sand), var(--bg-sand-2));
+            background-size: 28px 28px, 28px 28px, 100% 100%;
+            background-position: 0 0, 14px 14px, 0 0;
+            color: var(--ink);
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Full-screen pre-game intro overlay */
+        #intro-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            background: #140f0a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+        #intro-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        #intro-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 0;
+        }
+        .intro-ui {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 440px;
+            margin-top: auto;
+            margin-bottom: clamp(24px, 7vh, 64px);
+            background: transparent;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 8px 6px;
+            color: #fdf8ee;
+            text-align: center;
+        }
+        .intro-badge {
+            display: none;
+        }
+        .intro-field-label {
+            display: block;
+            font-size: clamp(16px, 2.8vw, 22px);
+            font-weight: 700;
+            color: #f3d58d;
+            margin-bottom: 12px;
+            text-align: center;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+        }
+        .intro-name-row {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+            margin-bottom: 18px;
+        }
+        #pharaoh-name-input {
+            flex: 1;
+            min-width: 0;
+            background: rgba(20, 14, 9, 0.88);
+            color: #f7e3ad;
+            border: 1.5px solid rgba(235, 194, 110, 0.72);
+            border-radius: 16px;
+            padding: 14px 16px;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: inherit;
+            text-align: center;
+            outline: none;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+        #pharaoh-name-input::placeholder {
+            color: rgba(217, 191, 138, 0.62);
+        }
+        #pharaoh-name-input:focus {
+            border-color: #fde68a;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+        }
+        .btn-pharaoh-name {
+            display: none;
+        }
+        .btn-start-game {
+            width: 100%;
+            background: linear-gradient(180deg, #f6dc99 0%, #dfa94c 52%, #bd7d24 100%);
+            color: #241608;
+            border: 1.5px solid #fff0be;
+            border-radius: 16px;
+            padding: 14px 20px;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 24px rgba(245, 185, 75, 0.28);
+        }
+        .intro-subnote {
+            display: none;
+        }
+
+        /* Global error fallback banner */
+        #error-banner {
+            display: none;
+            position: fixed;
+            inset: 12px 12px auto 12px;
+            z-index: 9999;
+            background: #7f1d1d;
+            color: #fef2f2;
+            border: 2px solid #fca5a5;
+            border-radius: 12px;
+            padding: 12px 14px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+        }
+        #error-banner.show { display: flex; }
+        #error-banner button {
+            background: #fef2f2;
+            color: #7f1d1d;
+            border: none;
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* Header & HUD */
+        header {
+            background: linear-gradient(135deg, var(--indigo-900), var(--indigo-800));
+            color: #fdf8ee;
+            border-bottom: 3px solid var(--gold);
+            padding: 10px 14px;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .top-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--gold), var(--terracotta));
+            display: grid;
+            place-items: center;
+            font-size: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: clamp(18px, 3vw, 26px);
+            color: #fde68a;
+            line-height: 1.12;
+            white-space: nowrap;
+        }
+
+        .brand-meta-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+            font-size: 11px;
+            color: #e2d5bd;
+            margin-left: auto;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .pill {
+            background: rgba(180, 76, 43, 0.85);
+            color: #fff;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 10px;
+            transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+        }
+        button:active { transform: scale(0.96); }
+
+        .btn-ghost {
+            background: var(--indigo-700);
+            color: #fdf8ee;
+            padding: 7px 11px;
+            font-size: 12.5px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-ghost:hover { background: var(--terracotta); }
+        .btn-ghost.active { background: var(--saffron); color: #131d36; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--terracotta), var(--gold));
+            color: #fff;
+            padding: 8px 16px;
+            font-size: 13.5px;
+            font-weight: 700;
+            border-color: #fde68a;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+        }
+
+        .res-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .res-card {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 6px 8px;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .res-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            color: #e6d8be;
+        }
+        .res-val {
+            font-size: clamp(14px, 2.2vw, 18px);
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.2;
+        }
+        .res-rate {
+            font-size: 10.5px;
+            color: #fcd34d;
+        }
+
+        .era-bar-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11.5px;
+            color: #fde68a;
+        }
+        .era-track {
+            flex: 1;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(253, 230, 138, 0.25);
+        }
+        .era-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--sky), var(--gold));
+            transition: width 0.35s ease;
+        }
+
+        /* Main Stage */
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toolbar {
+            background: rgba(253, 248, 238, 0.92);
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            padding: 8px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .toolbar-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+        }
+
+        .badge-seed {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            background: var(--bg-sand-2);
+            color: var(--terracotta-dark);
+            padding: 4px 9px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .hint {
+            background: #fff8eb;
+            border: 1.5px solid var(--border);
+            color: var(--terracotta-dark);
+            border-radius: 12px;
+            padding: 7px 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .viewport {
+            position: relative;
+            width: 100%;
+            height: clamp(340px, 56vh, 540px);
+            border-radius: 18px;
+            overflow: hidden;
+            border: 3px solid var(--border);
+            box-shadow: var(--shadow);
+            background: linear-gradient(180deg, #1f3052 0%, #3a4f70 42%, #cfa96c 100%);
+            touch-action: none;
+        }
+
+        #iso-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: pointer;
+        }
+        #iso-canvas.dragging { cursor: grabbing; }
+
+        .overlay-pill {
+            position: absolute;
+            background: rgba(19, 29, 54, 0.78);
+            color: #fdf8ee;
+            border: 1px solid rgba(253, 230, 138, 0.35);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 11.5px;
+            pointer-events: none;
+            backdrop-filter: blur(6px);
+        }
+        .overlay-tl { top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 10px; }
+        .overlay-br { bottom: 10px; right: 10px; max-width: min(92vw, 390px); }
+
+        .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+        /* Top Building Dock (compact + click-to-expand description) */
+        .dock-panel {
+            background: linear-gradient(180deg, var(--indigo-800), var(--indigo-900));
+            color: #fdf8ee;
+            border: 2px solid var(--gold);
+            border-radius: 16px;
+            padding: 8px 10px;
+            box-shadow: var(--shadow);
+        }
+
+        .dock-wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        .dock-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            margin-bottom: 6px;
+            color: #fde68a;
+        }
+
+        .dock-list {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+
+        .build-card {
+            flex: 0 0 auto;
+            min-width: 104px;
+            max-width: 148px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1.5px solid rgba(253, 230, 138, 0.25);
+            border-radius: 10px;
+            padding: 6px 8px;
+            color: #fff;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .build-card:hover { background: rgba(255, 255, 255, 0.16); }
+        .build-card.selected {
+            border-color: var(--gold);
+            background: rgba(217, 119, 6, 0.35);
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+        }
+        .build-card.locked { opacity: 0.48; }
+        .build-card.unaffordable {
+            border-color: #f87171;
+            background: rgba(185, 28, 28, 0.36);
+            color: #fecaca;
+        }
+        .build-card.unaffordable .build-cost { color: #fca5a5; }
+        .build-card.selected.unaffordable {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45);
+        }
+        .build-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 700; font-size: 11.5px; white-space: nowrap; }
+        .build-cat { font-size: 9px; color: #fde68a; opacity: 0.9; white-space: nowrap; }
+        .build-cost { font-size: 10px; color: #fde68a; white-space: nowrap; }
+        .build-yield {
+            display: none;
+            font-size: 10px;
+            color: #a7f3d0;
+            line-height: 1.3;
+            margin-top: 2px;
+            padding-top: 3px;
+            border-top: 1px dashed rgba(253, 230, 138, 0.25);
+        }
+
+        .zoom-desc {
+            font-size: 11.5px;
+            font-weight: 600;
+            line-height: 1.4;
+            color: var(--ink);
+            background: #fffdf7;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            padding: 6px 12px;
+            flex: 1 1 100%;
+            width: 100%;
+            max-width: 100%;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+        }
+
+        .toast-notice {
+            position: fixed;
+            top: 76px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            z-index: 80;
+            background: #991b1b;
+            color: #fef2f2;
+            border: 2px solid #fca5a5;
+            border-radius: 12px;
+            padding: 9px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .toast-notice.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            z-index: 60;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+
+        .modal-card {
+            background: var(--bg-sand);
+            color: var(--ink);
+            border: 3px solid var(--gold);
+            border-radius: 18px;
+            max-width: 460px;
+            width: 100%;
+            padding: 20px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.4);
+            max-height: 86vh;
+            overflow-y: auto;
+        }
+        .modal-card h2 { margin: 0 0 8px; color: var(--terracotta-dark); font-size: 20px; }
+        .modal-card p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+        .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+
+        @media (max-width: 640px) {
+            .res-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+            .res-card { padding: 5px 4px; }
+            .res-top { font-size: 10.5px; }
+            .res-val { font-size: 13px; }
+            .res-rate { font-size: 9.5px; }
+            .btn-ghost { padding: 6px 8px; font-size: 11.5px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Full-screen pre-game intro overlay inspired by attached Egyptian artwork -->
+    <section id="intro-screen" aria-label="หน้าเข้าสู่เกม Nile: Dawn of the Pharaohs">
+        <canvas id="intro-canvas"></canvas>
+        <div class="intro-ui">
+            <div class="intro-badge">ฟาโรห์: <strong id="intro-pharaoh-display">รามเสส</strong></div>
+            <label for="pharaoh-name-input" class="intro-field-label">พระนามฟาโรห์ผู้ปกครอง</label>
+            <div class="intro-name-row">
+                <input id="pharaoh-name-input" type="text" maxlength="28" value="" placeholder="เช่น รามเสส, ฮัตเชปซุต" autocomplete="off">
+                <button type="button" id="btn-set-pharaoh" class="btn-pharaoh-name" onclick="applyPharaohName()">บันทึกชื่อฟาโรห์</button>
+            </div>
+            <button type="button" id="btn-start-game" class="btn-start-game" onclick="startGameFromIntro()">เข้าสู่เกม</button>
+            <div class="intro-subnote">15×15 แผนที่ไอโซเมตริก • 4 ยุคอียิปต์ • สร้างมหาพีระมิดเพื่อชัยชนะ</div>
+        </div>
+    </section>
+
+    <!-- Global Error Fallback Banner -->
+    <div id="error-banner" role="alert">
+        <span id="error-text">เกิดข้อผิดพลาดในระบบ</span>
+        <button type="button" onclick="recoverFromError()">รีเซ็ตเกม</button>
+    </div>
+
+    <header>
+        <div class="header-inner">
+            <div class="top-row">
+                <div class="brand">
+                    <div class="brand-logo" aria-hidden="true">🪔</div>
+                    <h1>Nile: Dawn of the Pharaohs</h1>
+                    <div class="brand-meta-right">
+                        <span id="era-badge" class="pill">ยุคที่ 1: อาณาจักรเก่า</span>
+                        <span>ฟาโรห์ <strong id="pharaoh-label">รามเสส</strong> • เทิร์น <strong id="turn-label">1</strong></span>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button type="button" id="btn-bgm" class="btn-ghost active" title="เปิด/ปิดเพลงประกอบ" aria-label="เปิด/ปิดเพลงประกอบ" aria-pressed="true" onclick="toggleBgm()">
+                        <span id="bgm-icon">🎵</span>
+                    </button>
+                    <button type="button" id="btn-sfx" class="btn-ghost active" title="เปิด/ปิดเสียงเอฟเฟกต์" aria-label="เปิด/ปิดเสียงเอฟเฟกต์" onclick="toggleSfx()">
+                        <span id="sfx-icon">🔊</span>
+                        <span>เสียง: เปิด</span>
+                    </button>
+                    <button type="button" class="btn-ghost" onclick="openModal('guide-modal')">
+                        <span>📜</span>
+                        <span>คู่มือ</span>
+                    </button>
+                    <button type="button" class="btn-ghost" onclick="newMapGame()">
+                        <span>🗺️</span>
+                        <span>แมพใหม่</span>
+                    </button>
+                    <button type="button" id="btn-end-turn" class="btn-primary">
+                        จบเทิร์น ▶
+                    </button>
+                    <button type="button" class="btn-ghost" onclick="resetCamera()" title="รีเซ็ตมุมมอง" aria-label="รีเซ็ตมุมมอง">🧭 รีเซ็ตมุมมอง</button>
+                    <span id="seed-badge" class="badge-seed">แมพ #0000</span>
+                    <button type="button" class="btn-ghost" onclick="zoomCamera(1.15)" title="ซูมเข้า" aria-label="ซูมเข้า">＋</button>
+                    <button type="button" class="btn-ghost" onclick="zoomCamera(0.87)" title="ซูมออก" aria-label="ซูมออก">－</button>
+                </div>
+            </div>
+
+            <div class="res-grid">
+                <div class="res-card" title="อาหาร" aria-label="อาหาร">
+                    <div class="res-top"><span aria-hidden="true">🌾</span><span id="rate-food" class="res-rate">+0</span></div>
+                    <div id="res-food" class="res-val">40</div>
+                </div>
+                <div class="res-card" title="ทองคำ" aria-label="ทองคำ">
+                    <div class="res-top"><span aria-hidden="true">🪙</span><span id="rate-gold" class="res-rate">+0</span></div>
+                    <div id="res-gold" class="res-val">60</div>
+                </div>
+                <div class="res-card" title="วัสดุ" aria-label="วัสดุ">
+                    <div class="res-top"><span aria-hidden="true">🧱</span><span id="rate-mat" class="res-rate">+0</span></div>
+                    <div id="res-mat" class="res-val">35</div>
+                </div>
+                <div class="res-card" title="ปัญญา" aria-label="ปัญญา">
+                    <div class="res-top"><span aria-hidden="true">🕉️</span><span id="rate-wisdom" class="res-rate">+0</span></div>
+                    <div id="res-wisdom" class="res-val">0</div>
+                </div>
+                <div class="res-card" title="ประชากร" aria-label="ประชากร">
+                    <div class="res-top"><span aria-hidden="true">👥</span><span id="rate-pop" class="res-rate">-2</span></div>
+                    <div id="res-pop" class="res-val">6</div>
+                </div>
+            </div>
+
+            <div class="era-bar-wrap">
+                <span id="era-target-label">เป้าหมายยุคที่ 2:</span>
+                <div class="era-track"><div id="era-bar" class="era-fill"></div></div>
+                <span id="era-progress-text">0 / 25 ปัญญา</span>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <span id="victory-badge" class="badge-seed" style="display:none;background:#fef3c7;color:#92400e;">🏆 สร้างพีระมิดสำเร็จ!</span>
+                <span id="card-desc-next-zoom" class="zoom-desc">เพิ่มประชากร +10 และทองคำ +1</span>
+            </div>
+        </div>
+
+        <section class="dock-panel" aria-label="แถบสิ่งก่อสร้าง">
+            <div class="dock-wrap">
+                <div class="dock-meta">
+                    <span id="selected-label">เลือก: เรือนโคลนริมไนล์</span>
+                    <span id="era-unlock-hint">แตะการ์ดซ้ำเพื่อดู/ซ่อนคำอธิบาย</span>
+                </div>
+                <div id="dock-list" class="dock-list"></div>
+            </div>
+        </section>
+
+        <div class="viewport" id="viewport">
+            <canvas id="iso-canvas"></canvas>
+            <div class="overlay-pill overlay-tl">
+                <span><i class="dot" style="background:#0ea5e9"></i>แม่น้ำไนล์</span>
+                <span><i class="dot" style="background:#84cc16"></i>ที่ราบอุดม (+2 🌾)</span>
+                <span><i class="dot" style="background:#b45309"></i>เนินหิน (+🧱)</span>
+            </div>
+            <div id="inspector" class="overlay-pill overlay-br">ชี้หรือแตะช่องบนแผนที่เพื่อดูข้อมูล</div>
+        </div>
+
+        <div id="hint-bar" class="hint">
+            คลิกช่องว่างเพื่อสร้าง • ลากเพื่อแพน • เลื่อนล้อเพื่อซูม • ยุค 1 สร้างสระชำระล้างศักดิ์สิทธิ์และหอบันทึกปาปิรุสเพื่อเพิ่มปัญญา
+        </div>
+    </main>
+
+    <!-- Guide Modal -->
+    <div id="guide-modal" class="modal-backdrop" onclick="backdropClose(event, 'guide-modal')">
+        <div class="modal-card">
+            <h2>📜 คู่มืออียิปต์: รุ่งอรุณแห่งอารยธรรม</h2>
+            <p><strong>เป้าหมาย:</strong> สะสมทรัพยากรเพื่อก้าวผ่าน 4 ยุคสมัย และสร้าง <strong>มหาพีระมิด</strong> (9,999🌾 9,999🪙 9,999🧱 9,999🕉️ 9,999👥) ในยุคที่ 4 เพื่อคว้าชัยชนะ</p>
+            <p><strong>เงื่อนไขเปลี่ยนยุค (หักทองคำจริงเมื่อครบเกณฑ์):</strong><br>
+            • ยุค 2: จ่าย 200🪙 • 200🕉️ • 200👥<br>
+            • ยุค 3: จ่าย 1,000🪙 • 1,000🕉️ • 1,000👥<br>
+            • ยุค 4: จ่าย 5,000🪙 • 5,000🕉️ • 5,000👥</p>
+            <p><strong>การเติบโตของประชากรตามยุค:</strong> ยุค 1 <strong>+5%</strong> ทุก 5 เทิร์น • ยุค 2 <strong>+10%</strong> ทุก 10 เทิร์น • ยุค 3 <strong>+15%</strong> ทุก 15 เทิร์น • ยุค 4 <strong>+20%</strong> ทุก 20 เทิร์น (อย่างน้อย +1👥) และประชากรจะบริโภคอาหารในแต่ละเทิร์น</p>
+            <p><strong>ภูมิประเทศ &amp; โบนัส:</strong> พื้นที่สีเขียวติดแม่น้ำช่วยเพิ่มผลผลิตให้ <em>ไร่ข้าวสาลีไนล์</em> ส่วน <em>เหมืองหินกิซา</em> ต้องสร้างบนเนินหินเท่านั้น • <em>สระชำระล้างศักดิ์สิทธิ์</em> ได้โบนัสปัญญาจากเรือนโคลนริมไนล์ข้างเคียง • <em>หอบันทึกปาปิรุส</em> (ยุค 2) ได้โบนัสปัญญาเมื่อติดสระชำระล้างศักดิ์สิทธิ์ • <strong>วางการ์ดประเภทเดียวกันติดกัน (4 ทิศ):</strong> ยุค 1 +10%, ยุค 2 +20%, ยุค 3 +30%, ยุค 4 +40% ต่อช่องที่ติดกัน</p>
+            <p><strong>การควบคุม:</strong> แตะช่องว่างครั้งแรกเพื่อดูโมเดลโปร่งแสง แตะซ้ำเพื่อยืนยันการวาง • ลากเพื่อเลื่อนมุมมอง • เลื่อนล้อเมาส์เพื่อซูม • รื้อถอนได้ทองคำคืน 35%</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-primary" onclick="closeModal('guide-modal')">เข้าใจแล้ว</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-modal" class="modal-backdrop" onclick="backdropClose(event, 'victory-modal')">
+        <div class="modal-card">
+            <h2>🔺 ชัยชนะแห่งอารยธรรมอียิปต์!</h2>
+            <p id="victory-summary">คุณได้สร้างมหาพีระมิดสำเร็จแล้ว</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" onclick="closeModal('victory-modal')">สร้างต่อ</button>
+                <button type="button" class="btn-primary" onclick="closeModal('victory-modal'); newMapGame();">เริ่มแมพใหม่</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Placement Modal -->
+    <div id="confirm-modal" class="modal-backdrop" onclick="backdropClose(event, 'confirm-modal')">
+        <div class="modal-card">
+            <h2 id="confirm-title">ยืนยันการวางสิ่งก่อสร้าง</h2>
+            <p id="confirm-detail">คุณต้องการวางการ์ดนี้บนช่องที่เลือกหรือไม่</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-ghost" onclick="cancelBuildConfirm()">ยกเลิก</button>
+                <button type="button" class="btn-primary" onclick="confirmBuildPlacement()">ยืนยันการวาง</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast-notice" class="toast-notice" role="status" aria-live="polite">ทรัพยากรไม่เพียงพอ</div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        /* =====================================================================
+           1. GLOBAL ERROR BOUNDARY (NEVER SILENTLY BLANK OR FREEZE)
+        ===================================================================== */
+        const errorBanner = document.getElementById('error-banner');
+        const errorText = document.getElementById('error-text');
+
+        function showErrorBanner(msg) {
+            if (errorText) errorText.textContent = 'ข้อผิดพลาด: ' + String(msg || 'ไม่ทราบสาเหตุ');
+            if (errorBanner) errorBanner.classList.add('show');
+        }
+
+        function hideErrorBanner() {
+            if (errorBanner) errorBanner.classList.remove('show');
+        }
+
+        window.addEventListener('error', function (ev) {
+            showErrorBanner(ev && ev.message ? ev.message : 'สคริปต์ขัดข้อง');
+        });
+
+        window.addEventListener('unhandledrejection', function (ev) {
+            const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise ล้มเหลว';
+            showErrorBanner(reason);
+        });
+
+        /* =====================================================================
+           PHARAOH NAME & INTRO OVERLAY CONTROLLER
+        ===================================================================== */
+        const PHARAOH_STORAGE_KEY = 'nile_dotp_pharaoh_name';
+        let pharaohName = 'รามเสส';
+
+        function loadPharaohName() {
+            try {
+                const saved = window.localStorage.getItem(PHARAOH_STORAGE_KEY);
+                if (saved && saved.trim()) pharaohName = saved.trim().slice(0, 28);
+            } catch (_) {}
+            syncPharaohLabels();
+        }
+
+        function syncPharaohLabels() {
+            const inp = document.getElementById('pharaoh-name-input');
+            const introDisp = document.getElementById('intro-pharaoh-display');
+            const hdrLbl = document.getElementById('pharaoh-label');
+            if (inp && document.activeElement !== inp && inp.value.trim()) inp.value = pharaohName;
+            if (introDisp) introDisp.textContent = pharaohName;
+            if (hdrLbl) hdrLbl.textContent = pharaohName;
+        }
+
+        window.applyPharaohName = function () {
+            const inp = document.getElementById('pharaoh-name-input');
+            const raw = inp ? inp.value.trim() : '';
+            pharaohName = (raw || 'รามเสส').slice(0, 28);
+            try { window.localStorage.setItem(PHARAOH_STORAGE_KEY, pharaohName); } catch (_) {}
+            syncPharaohLabels();
+            showToast(`บันทึกนามฟาโรห์: ${pharaohName}`);
+        };
+
+        let introRafId = null;
+
+        function stopIntroLoop() {
+            if (introRafId !== null) {
+                cancelAnimationFrame(introRafId);
+                introRafId = null;
+            }
+        }
+
+        window.startGameFromIntro = function () {
+            const inp = document.getElementById('pharaoh-name-input');
+            const raw = inp ? inp.value.trim() : '';
+            pharaohName = (raw || 'รามเสส').slice(0, 28);
+            try { window.localStorage.setItem(PHARAOH_STORAGE_KEY, pharaohName); } catch (_) {}
+            syncPharaohLabels();
+
+            const intro = document.getElementById('intro-screen');
+            if (intro) intro.classList.add('hidden');
+            stopIntroLoop();
+            unlockAudioOnGesture();
+            resizeCanvasNow();
+            setHint(`👑 ยินดีต้อนรับฟาโรห์ ${pharaohName} สู่ลุ่มน้ำไนล์ — คลิกช่องว่างเพื่อสร้าง`);
+        };
+
+        function drawIntroArtwork(nowMs) {
+            const introCanvas = document.getElementById('intro-canvas');
+            const introScreen = document.getElementById('intro-screen');
+            if (!introCanvas || !introScreen || introScreen.classList.contains('hidden')) return;
+            const ictx = introCanvas.getContext('2d');
+            if (!ictx) return;
+
+            const w = introScreen.clientWidth || window.innerWidth || 800;
+            const h = introScreen.clientHeight || window.innerHeight || 600;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            if (introCanvas.width !== Math.round(w * dpr) || introCanvas.height !== Math.round(h * dpr)) {
+                introCanvas.width = Math.round(w * dpr);
+                introCanvas.height = Math.round(h * dpr);
+            }
+            ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const t = (nowMs || 0) * 0.001;
+
+            // Side frame bars like the reference poster on wide viewports
+            const artW = Math.min(w, h * 0.68);
+            const artX = (w - artW) * 0.5;
+            ictx.fillStyle = '#120d08';
+            ictx.fillRect(0, 0, w, h);
+
+            ictx.save();
+            ictx.beginPath();
+            ictx.rect(artX, 0, artW, h);
+            ictx.clip();
+
+            // Sunset twilight sky
+            const skyGrad = ictx.createLinearGradient(0, 0, 0, h * 0.58);
+            skyGrad.addColorStop(0, '#2a3346');
+            skyGrad.addColorStop(0.35, '#5b4b4d');
+            skyGrad.addColorStop(0.72, '#9e623a');
+            skyGrad.addColorStop(1, '#d89b52');
+            ictx.fillStyle = skyGrad;
+            ictx.fillRect(artX, 0, artW, h * 0.6);
+
+            // Soft clouds
+            ictx.fillStyle = 'rgba(218, 185, 152, 0.24)';
+            ictx.beginPath();
+            ictx.ellipse(artX + artW * 0.34, h * 0.25, artW * 0.22, h * 0.011, 0, 0, Math.PI * 2);
+            ictx.ellipse(artX + artW * 0.70, h * 0.29, artW * 0.14, h * 0.009, 0, 0, Math.PI * 2);
+            ictx.fill();
+
+            // Setting sun behind the pyramids
+            const sunX = artX + artW * 0.50;
+            const sunY = h * 0.425;
+            const sunR = Math.min(artW, h) * 0.115;
+            const sunGlow = ictx.createRadialGradient(sunX, sunY, sunR * 0.2, sunX, sunY, sunR * 2.5);
+            sunGlow.addColorStop(0, 'rgba(255, 240, 195, 0.65)');
+            sunGlow.addColorStop(1, 'rgba(255, 210, 130, 0)');
+            ictx.fillStyle = sunGlow;
+            ictx.fillRect(artX, h * 0.25, artW, h * 0.3);
+            ictx.fillStyle = '#efe0b8';
+            ictx.beginPath();
+            ictx.arc(sunX, sunY, sunR, Math.PI, Math.PI * 2);
+            ictx.closePath();
+            ictx.fill();
+
+            // Distant dunes
+            ictx.fillStyle = '#8b572d';
+            ictx.beginPath();
+            ictx.moveTo(artX, h * 0.45);
+            ictx.quadraticCurveTo(artX + artW * 0.22, h * 0.39, artX + artW * 0.44, h * 0.45);
+            ictx.quadraticCurveTo(artX + artW * 0.74, h * 0.38, artX + artW, h * 0.45);
+            ictx.lineTo(artX + artW, h * 0.55);
+            ictx.lineTo(artX, h * 0.55);
+            ictx.closePath();
+            ictx.fill();
+
+            // Secondary left pyramid
+            ictx.fillStyle = '#6c4221';
+            ictx.beginPath();
+            ictx.moveTo(artX + artW * 0.26, h * 0.395);
+            ictx.lineTo(artX + artW * 0.19, h * 0.475);
+            ictx.lineTo(artX + artW * 0.33, h * 0.475);
+            ictx.closePath();
+            ictx.fill();
+
+            // Main golden pyramid (lit left + shaded right)
+            const mainPeakX = artX + artW * 0.355;
+            const mainPeakY = h * 0.355;
+            const mainBaseY = h * 0.485;
+            ictx.fillStyle = '#c89246';
+            ictx.beginPath();
+            ictx.moveTo(mainPeakX, mainPeakY);
+            ictx.lineTo(artX + artW * 0.23, mainBaseY);
+            ictx.lineTo(artX + artW * 0.395, mainBaseY);
+            ictx.closePath();
+            ictx.fill();
+            ictx.fillStyle = '#75461e';
+            ictx.beginPath();
+            ictx.moveTo(mainPeakX, mainPeakY);
+            ictx.lineTo(artX + artW * 0.395, mainBaseY);
+            ictx.lineTo(artX + artW * 0.48, mainBaseY);
+            ictx.closePath();
+            ictx.fill();
+
+            // Distant temple silhouettes on the right
+            ictx.fillStyle = '#5c3619';
+            ictx.fillRect(artX + artW * 0.66, h * 0.415, artW * 0.022, h * 0.048);
+            ictx.fillRect(artX + artW * 0.705, h * 0.428, artW * 0.028, h * 0.036);
+            ictx.beginPath();
+            ictx.moveTo(artX + artW * 0.733, h * 0.464);
+            ictx.lineTo(artX + artW * 0.733, h * 0.408);
+            ictx.lineTo(artX + artW * 0.785, h * 0.448);
+            ictx.lineTo(artX + artW * 0.785, h * 0.464);
+            ictx.closePath();
+            ictx.fill();
+
+            // Warm sand expanse
+            const sandGrad = ictx.createLinearGradient(0, h * 0.45, 0, h * 0.88);
+            sandGrad.addColorStop(0, '#c68a44');
+            sandGrad.addColorStop(0.55, '#a36b32');
+            sandGrad.addColorStop(1, '#261c12');
+            ictx.fillStyle = sandGrad;
+            ictx.fillRect(artX, h * 0.45, artW, h * 0.55);
+
+            // Winding River Nile
+            const riverGrad = ictx.createLinearGradient(0, h * 0.465, 0, h * 0.88);
+            riverGrad.addColorStop(0, '#d8c28c');
+            riverGrad.addColorStop(0.45, '#738f86');
+            riverGrad.addColorStop(1, '#243a42');
+            ictx.fillStyle = riverGrad;
+            ictx.beginPath();
+            ictx.moveTo(artX + artW * 0.47, h * 0.468);
+            ictx.bezierCurveTo(
+                artX + artW * 0.36, h * 0.56,
+                artX + artW * 0.44, h * 0.63,
+                artX + artW * 0.53, h * 0.68
+            );
+            ictx.bezierCurveTo(
+                artX + artW * 0.62, h * 0.73,
+                artX + artW * 0.56, h * 0.81,
+                artX + artW * 0.66, h * 0.89
+            );
+            ictx.lineTo(artX + artW * 0.46, h * 0.89);
+            ictx.bezierCurveTo(
+                artX + artW * 0.38, h * 0.80,
+                artX + artW * 0.45, h * 0.73,
+                artX + artW * 0.38, h * 0.65
+            );
+            ictx.bezierCurveTo(
+                artX + artW * 0.33, h * 0.57,
+                artX + artW * 0.44, h * 0.50,
+                artX + artW * 0.51, h * 0.468
+            );
+            ictx.closePath();
+            ictx.fill();
+
+            // Animated felucca sailboats on the Nile
+            const boats = [
+                { baseX: 0.495, baseY: 0.59, scale: 0.85, drift: 0.012 },
+                { baseX: 0.445, baseY: 0.67, scale: 1.05, drift: -0.01 }
+            ];
+            for (let i = 0; i < boats.length; i++) {
+                const b = boats[i];
+                const bx = artX + artW * (b.baseX + Math.sin(t * 0.7 + i * 2) * b.drift);
+                const by = h * (b.baseY + ((t * 0.015 + i * 0.04) % 0.03));
+                const s = Math.min(artW, h) * 0.045 * b.scale;
+                ictx.fillStyle = '#2b2016';
+                ictx.beginPath();
+                ictx.moveTo(bx - s * 0.65, by);
+                ictx.lineTo(bx + s * 0.55, by);
+                ictx.lineTo(bx + s * 0.35, by + s * 0.22);
+                ictx.lineTo(bx - s * 0.45, by + s * 0.22);
+                ictx.closePath();
+                ictx.fill();
+                ictx.fillStyle = '#d7ccb4';
+                ictx.beginPath();
+                ictx.moveTo(bx - s * 0.08, by - s * 0.08);
+                ictx.lineTo(bx - s * 0.04, by - s * 1.15);
+                ictx.lineTo(bx + s * 0.65, by - s * 0.14);
+                ictx.closePath();
+                ictx.fill();
+            }
+
+            // Green irrigated banks & foreground silhouettes
+            ictx.fillStyle = '#404825';
+            ictx.beginPath();
+            ictx.ellipse(artX + artW * 0.16, h * 0.66, artW * 0.28, h * 0.12, -0.16, 0, Math.PI * 2);
+            ictx.fill();
+            ictx.beginPath();
+            ictx.ellipse(artX + artW * 0.84, h * 0.66, artW * 0.30, h * 0.125, 0.16, 0, Math.PI * 2);
+            ictx.fill();
+
+            // Lower vignette to frame the input & button cleanly
+            const bottomFade = ictx.createLinearGradient(0, h * 0.66, 0, h);
+            bottomFade.addColorStop(0, 'rgba(18, 13, 8, 0)');
+            bottomFade.addColorStop(0.55, 'rgba(18, 13, 8, 0.72)');
+            bottomFade.addColorStop(1, 'rgba(18, 13, 8, 0.96)');
+            ictx.fillStyle = bottomFade;
+            ictx.fillRect(artX, h * 0.66, artW, h * 0.34);
+
+            // Flying birds
+            ictx.strokeStyle = '#241812';
+            ictx.lineWidth = Math.max(1.6, artW * 0.0035);
+            const birdDefs = [
+                [0.26, 0.325, 0.9], [0.31, 0.310, 1.0],
+                [0.67, 0.342, 0.95], [0.72, 0.325, 1.0]
+            ];
+            for (let b = 0; b < birdDefs.length; b++) {
+                const [bx0, by0, sc] = birdDefs[b];
+                const birdX = artX + artW * (bx0 + Math.sin(t * 0.9 + b) * 0.008);
+                const birdY = h * (by0 + Math.cos(t * 1.8 + b) * 0.004);
+                const bw = artW * 0.024 * sc;
+                ictx.beginPath();
+                ictx.moveTo(birdX - bw, birdY + bw * 0.35);
+                ictx.quadraticCurveTo(birdX - bw * 0.45, birdY - bw * 0.5, birdX, birdY);
+                ictx.quadraticCurveTo(birdX + bw * 0.45, birdY - bw * 0.5, birdX + bw, birdY + bw * 0.35);
+                ictx.stroke();
+            }
+
+            // Golden NILE title, subtitle & Thai tagline
+            const titleSize = Math.max(36, Math.min(74, artW * 0.145));
+            const titleY = h * 0.105;
+            const goldGrad = ictx.createLinearGradient(0, titleY - titleSize * 0.5, 0, titleY + titleSize * 0.5);
+            goldGrad.addColorStop(0, '#fff2be');
+            goldGrad.addColorStop(0.55, '#dfa84c');
+            goldGrad.addColorStop(1, '#9d6822');
+
+            ictx.save();
+            ictx.textAlign = 'center';
+            ictx.textBaseline = 'middle';
+            ictx.font = `700 ${titleSize}px Georgia, "Times New Roman", serif`;
+            ictx.fillStyle = goldGrad;
+            ictx.fillText('NILE', artX + artW * 0.5, titleY);
+
+            const subSize = Math.max(12, Math.min(22, artW * 0.04));
+            ictx.font = `600 ${subSize}px Georgia, "Times New Roman", serif`;
+            ictx.letterSpacing = '2px';
+            ictx.fillStyle = '#e7c67a';
+            ictx.fillText('DAWN OF THE PHARAOHS', artX + artW * 0.5, titleY + titleSize * 0.88);
+
+            const thSize = Math.max(15, Math.min(28, artW * 0.052));
+            ictx.font = `700 ${thSize}px system-ui, "Noto Sans Thai", sans-serif`;
+            ictx.fillStyle = '#f8f2e4';
+            ictx.fillText('เกมสร้างอารยธรรมลุ่มน้ำไนล์', artX + artW * 0.5, titleY + titleSize * 1.44);
+            ictx.restore();
+
+            ictx.restore();
+
+            introRafId = requestAnimationFrame(drawIntroArtwork);
+        }
+
+        /* =====================================================================
+           2. GAME CONSTANTS, ERAS & BUILDINGS
+        ===================================================================== */
+        const GRID_SIZE = 15;
+
+        const ERAS = [
+            { id: 1, name: 'ยุคที่ 1: อาณาจักรเก่า', reqGold: 0, reqWisdom: 0, reqPop: 0, nextName: 'ยุคที่ 2: อาณาจักรกลาง' },
+            { id: 2, name: 'ยุคที่ 2: อาณาจักรกลาง', reqGold: 200, reqWisdom: 200, reqPop: 200, nextName: 'ยุคที่ 3: อาณาจักรใหม่' },
+            { id: 3, name: 'ยุคที่ 3: อาณาจักรใหม่', reqGold: 1000, reqWisdom: 1000, reqPop: 1000, nextName: 'ยุคที่ 4: ยุคปโตเลมี' },
+            { id: 4, name: 'ยุคที่ 4: ยุคปโตเลมี', reqGold: 5000, reqWisdom: 5000, reqPop: 5000, nextName: 'ชัยชนะสูงสุด' }
+        ];
+
+        const BUILDINGS = [
+            {
+                id: 'house', name: 'เรือนโคลนริมไนล์', icon: '🏠', era: 1,
+                costFood: 0, costGold: 12, costMat: 6,
+                pop: 10, food: 0, gold: 1, mat: 0, wisdom: 0,
+                desc: 'อาณาจักรเก่า (ยุค 1): ประชากร +10, ทองคำ +1'
+            },
+            {
+                id: 'farm', name: 'ไร่ข้าวสาลีไนล์', icon: '🌾', era: 1,
+                costFood: 0, costGold: 10, costMat: 4,
+                pop: 0, food: 3, gold: 0, mat: 0, wisdom: 0,
+                desc: 'อาณาจักรเก่า (ยุค 1): อาหาร +3 (+2 หากติดแม่น้ำหรือที่ราบอุดม)'
+            },
+            {
+                id: 'granary', name: 'ยุ้งฉางฟาโรห์', icon: '🏺', era: 1,
+                costFood: 0, costGold: 18, costMat: 12,
+                pop: 0, food: 6, gold: 0, mat: 0, wisdom: 0,
+                desc: 'อาณาจักรเก่า (ยุค 1): อาหาร +6 ช่วยรองรับประชากรในเมืองใหญ่'
+            },
+            {
+                id: 'terraced_farm', name: 'แปลงเกษตรลุ่มน้ำไนล์', icon: '🌿', era: 2,
+                costFood: 14, costGold: 38, costMat: 20,
+                pop: 0, food: 10, gold: 1, mat: 0, wisdom: 0,
+                desc: 'อาณาจักรกลาง (ยุค 2): อาหาร +10 (+4 หากติดแม่น้ำหรือที่ราบอุดม), ทองคำ +1'
+            },
+            {
+                id: 'quarry_drill', name: 'เหมืองหินกิซา', icon: '⛏️', era: 1,
+                costFood: 0, costGold: 22, costMat: 10,
+                pop: 0, food: 0, gold: 2, mat: 8, wisdom: 0,
+                desc: 'อาณาจักรเก่า (ยุค 1): ต้องสร้างบนเนินหิน! ได้วัสดุ +8 (+8 โบนัสบนเนินหิน), ทอง +2'
+            },
+            {
+                id: 'bazaar', name: 'ตลาดซูคเมมฟิส', icon: '🏪', era: 1,
+                costFood: 0, costGold: 20, costMat: 10,
+                pop: 0, food: 0, gold: 6, mat: 0, wisdom: 1,
+                desc: 'อาณาจักรเก่า (ยุค 1): ทองคำ +6, ปัญญา +1'
+            },
+            {
+                id: 'bath', name: 'สระชำระล้างศักดิ์สิทธิ์', icon: '🛁', era: 1,
+                costFood: 0, costGold: 26, costMat: 16,
+                pop: 0, food: 0, gold: 0, mat: 0, wisdom: 2,
+                desc: 'อาณาจักรเก่า (ยุค 1): ปัญญา +2 (+2 ต่อเรือนโคลนริมไนล์ที่อยู่ติดกัน)'
+            },
+            {
+                id: 'house_era2', name: 'คฤหาสน์ขุนนางธีบส์', icon: '🏡', era: 2,
+                costFood: 10, costGold: 36, costMat: 20,
+                pop: 20, food: 0, gold: 3, mat: 0, wisdom: 1,
+                desc: 'อาณาจักรกลาง (ยุค 2): ประชากร +20, ทองคำ +3, ปัญญา +1'
+            },
+            {
+                id: 'archive', name: 'หอบันทึกปาปิรุส', icon: '📜', era: 2,
+                costFood: 0, costGold: 32, costMat: 18,
+                pop: 0, food: 0, gold: 1, mat: 0, wisdom: 3,
+                desc: 'อาณาจักรกลาง (ยุค 2): ปัญญา +3 (+2 หากติดสระชำระล้างศักดิ์สิทธิ์), ทอง +1'
+            },
+            {
+                id: 'gurukul', name: 'สำนักอาลักษณ์', icon: '🧘', era: 2,
+                costFood: 12, costGold: 42, costMat: 24,
+                pop: 1, food: 0, gold: 0, mat: 0, wisdom: 6,
+                desc: 'อาณาจักรกลาง (ยุค 2): ปัญญา +6, ประชากร +1'
+            },
+            {
+                id: 'grand_bazaar', name: 'ตลาดใหญ่ธีบส์', icon: '🏬', era: 2,
+                costFood: 36, costGold: 122, costMat: 62,
+                pop: 4, food: 0, gold: 18, mat: 4, wisdom: 7,
+                desc: 'อาณาจักรกลาง (ยุค 2): ทองคำ +18, วัสดุ +4, ปัญญา +7, ประชากร +4'
+            },
+            {
+                id: 'temple', name: 'มหาวิหารคาร์นัก', icon: '🛕', era: 3,
+                costFood: 15, costGold: 55, costMat: 32,
+                pop: 0, food: 0, gold: 2, mat: 0, wisdom: 8,
+                desc: 'อาณาจักรใหม่ (ยุค 3): ปัญญา +8, ทองคำ +2'
+            },
+            {
+                id: 'aqueduct_orchard', name: 'สวนชลประทานโอเอซิส', icon: '🌳', era: 3,
+                costFood: 24, costGold: 82, costMat: 44,
+                pop: 0, food: 20, gold: 3, mat: 0, wisdom: 1,
+                desc: 'อาณาจักรใหม่ (ยุค 3): อาหาร +20 (+7 หากติดแม่น้ำหรือที่ราบอุดม), ทองคำ +3, ปัญญา +1'
+            },
+            {
+                id: 'house_era3', name: 'เขตที่พักอาศัยลักซอร์', icon: '🏘️', era: 3,
+                costFood: 20, costGold: 75, costMat: 42,
+                pop: 50, food: 0, gold: 7, mat: 0, wisdom: 2,
+                desc: 'อาณาจักรใหม่ (ยุค 3): ประชากร +50, ทองคำ +7, ปัญญา +2'
+            },
+            {
+                id: 'foundry', name: 'โรงหลอมสำริดอียิปต์', icon: '⚒️', era: 3,
+                costFood: 18, costGold: 78, costMat: 35,
+                pop: 0, food: 0, gold: 4, mat: 14, wisdom: 2,
+                desc: 'อาณาจักรใหม่ (ยุค 3): วัสดุ +14, ทองคำ +4, ปัญญา +2'
+            },
+            {
+                id: 'guildhall', name: 'หอการค้าทะเลแดง', icon: '🏛️', era: 3,
+                costFood: 20, costGold: 95, costMat: 48,
+                pop: 2, food: 0, gold: 22, mat: 2, wisdom: 5,
+                desc: 'อาณาจักรใหม่ (ยุค 3): ทองคำ +22, ปัญญา +5, วัสดุ +2, ประชากร +2'
+            },
+            {
+                id: 'observatory', name: 'หอดาราศาสตร์รา', icon: '🔭', era: 3,
+                costFood: 22, costGold: 110, costMat: 60,
+                pop: 0, food: 0, gold: 2, mat: 0, wisdom: 15,
+                desc: 'อาณาจักรใหม่ (ยุค 3): ปัญญา +15, ทองคำ +2'
+            },
+            {
+                id: 'house_era4', name: 'พระราชวังอเล็กซานเดรีย', icon: '🏰', era: 4,
+                costFood: 35, costGold: 150, costMat: 90,
+                pop: 100, food: 0, gold: 14, mat: 0, wisdom: 5,
+                desc: 'ยุคปโตเลมี (ยุค 4): ประชากร +100, ทองคำ +14, ปัญญา +5'
+            },
+            {
+                id: 'caravanserai', name: 'กองคาราวานทะเลทราย', icon: '🐪', era: 4,
+                costFood: 30, costGold: 165, costMat: 85,
+                pop: 4, food: 8, gold: 32, mat: 6, wisdom: 10,
+                desc: 'ยุคปโตเลมี (ยุค 4): ทอง +32, ปัญญา +10, อาหาร +8, วัสดุ +6, ประชากร +4'
+            },
+            {
+                id: 'royal_gardens', name: 'สวนหลวงฟาโรห์', icon: '🌺', era: 4,
+                costFood: 40, costGold: 160, costMat: 88,
+                pop: 0, food: 36, gold: 6, mat: 0, wisdom: 3,
+                desc: 'ยุคปโตเลมี (ยุค 4): อาหาร +36 (+12 หากติดแม่น้ำหรือที่ราบอุดม), ทองคำ +6, ปัญญา +3'
+            },
+            {
+                id: 'taj', name: 'มหาพีระมิด', icon: '🔺', era: 4,
+                costFood: 9999, costGold: 9999, costMat: 9999, reqWisdom: 9999, reqPop: 9999,
+                pop: 0, food: 0, gold: 0, mat: 0, wisdom: 50,
+                desc: 'ยุคปโตเลมี (ยุค 4): สร้างมหาพีระมิด ต้องใช้ 9,999🌾 9,999🪙 9,999🧱 9,999🕉️ 9,999👥 สร้างเพื่อชนะเกม'
+            },
+            {
+                id: 'demolish', name: 'รื้อถอน', icon: '🔨', era: 1,
+                costFood: 0, costGold: 0, costMat: 0,
+                pop: 0, food: 0, gold: 0, mat: 0, wisdom: 0,
+                desc: 'ลบสิ่งก่อสร้างและรับทองคำคืน 35%'
+            }
+        ];
+
+        const BUILDING_MAP = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
+        const HOUSE_IDS = new Set(['house', 'house_era2', 'house_era3', 'house_era4']);
+
+        const ADJ_BONUS_BY_ERA = {
+            1: 0.10,
+            2: 0.20,
+            3: 0.30,
+            4: 0.40
+        };
+
+        const POP_GROWTH_BY_ERA = {
+            1: { rate: 0.05, interval: 5 },
+            2: { rate: 0.10, interval: 10 },
+            3: { rate: 0.15, interval: 15 },
+            4: { rate: 0.20, interval: 20 }
+        };
+
+        function getBuildingCategoryRank(b) {
+            if (!b || b.id === 'demolish') return -1;
+            if (b.id === 'quarry_drill' || b.id === 'foundry') return 2;
+            if (
+                b.id === 'farm' ||
+                b.id === 'granary' ||
+                b.id === 'terraced_farm' ||
+                b.id === 'aqueduct_orchard' ||
+                b.id === 'royal_gardens'
+            ) return 1;
+            if (
+                b.id === 'bazaar' ||
+                b.id === 'grand_bazaar' ||
+                b.id === 'guildhall' ||
+                b.id === 'caravanserai'
+            ) return 3;
+            if (
+                b.id === 'bath' ||
+                b.id === 'archive' ||
+                b.id === 'temple' ||
+                b.id === 'gurukul' ||
+                b.id === 'observatory' ||
+                b.id === 'taj'
+            ) return 4;
+            return 0;
+        }
+
+        const SAME_TYPE_GROUPS = [
+            new Set(['house', 'house_era2', 'house_era3', 'house_era4']),
+            new Set(['bazaar', 'grand_bazaar']),
+            new Set(['quarry_drill', 'foundry']),
+            new Set(['bath', 'archive', 'gurukul', 'temple', 'observatory']),
+            new Set(['guildhall', 'caravanserai']),
+            new Set(['farm', 'granary', 'terraced_farm', 'aqueduct_orchard', 'royal_gardens'])
+        ];
+
+        function canOverwriteBuilding(existingId, newId) {
+            if (!existingId || !newId || existingId === newId) return false;
+            const prev = BUILDING_MAP[existingId];
+            const next = BUILDING_MAP[newId];
+            if (!prev || !next) return false;
+            if (next.era < prev.era) return false;
+            return SAME_TYPE_GROUPS.some(group => group.has(existingId) && group.has(newId));
+        }
+
+        function mulberry32(seed) {
+            let a = seed >>> 0;
+            return function () {
+                a |= 0;
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function drawBuilding3D(tile, t, previewBuildingId) {
+            const b = previewBuildingId || tile.building;
+            if (!b) return;
+            const m = getIsoMetrics();
+            const p = gridToScreen(tile.r, tile.c, tile.elev);
+            const s = m.tileW * 0.56;
+            const sh = m.tileH * 0.56;
+
+            ctx.save();
+            if (previewBuildingId) {
+                ctx.globalAlpha = 0.58 + Math.sin(t * 5) * 0.12;
+            }
+
+            if (b === 'house') {
+                drawIsoBox(p.x, p.y, s * 0.82, sh * 0.82, s * 0.36, '#f5d0a9', '#b45309', '#92400e');
+                drawIsoBox(p.x - s * 0.08, p.y - s * 0.36, s * 0.45, sh * 0.45, s * 0.14, '#ea580c', '#9a3412', '#7c2d12');
+                ctx.fillStyle = '#451a03';
+                ctx.fillRect(p.x + s * 0.08, p.y - s * 0.16, s * 0.12, s * 0.18);
+            } else if (b === 'house_era2') {
+                drawIsoBox(p.x, p.y, s * 0.92, sh * 0.92, s * 0.34, '#fde68a', '#b45309', '#78350f');
+                drawIsoBox(p.x, p.y - s * 0.34, s * 0.72, sh * 0.72, s * 0.28, '#fef3c7', '#c2410c', '#9a3412');
+                drawDiamond(p.x, p.y - s * 0.62, s * 0.82, sh * 0.82, '#d97706', '#fde047');
+            } else if (b === 'house_era3') {
+                drawIsoBox(p.x, p.y, s * 1.04, sh * 1.04, s * 0.28, '#fef3c7', '#92400e', '#451a03');
+                drawIsoBox(p.x - s * 0.26, p.y - s * 0.28, s * 0.42, sh * 0.42, s * 0.32, '#fde68a', '#b45309', '#78350f');
+                drawIsoBox(p.x + s * 0.26, p.y - s * 0.28, s * 0.42, sh * 0.42, s * 0.32, '#fde68a', '#b45309', '#78350f');
+                drawIsoBox(p.x, p.y - s * 0.28, s * 0.46, sh * 0.46, s * 0.48, '#f59e0b', '#b45309', '#78350f');
+            } else if (b === 'house_era4') {
+                drawIsoBox(p.x, p.y, s * 1.12, sh * 1.12, s * 0.32, '#fffbeb', '#cbd5e1', '#94a3b8');
+                drawIsoBox(p.x - s * 0.38, p.y - s * 0.32, s * 0.18, sh * 0.18, s * 0.56, '#f8fafc', '#94a3b8', '#64748b');
+                drawIsoBox(p.x + s * 0.38, p.y - s * 0.32, s * 0.18, sh * 0.18, s * 0.56, '#f8fafc', '#94a3b8', '#64748b');
+                drawIsoBox(p.x, p.y - s * 0.32, s * 0.62, sh * 0.62, s * 0.28, '#fef08a', '#d97706', '#92400e');
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y - s * 0.6, s * 0.26, Math.PI, 0);
+                ctx.fill();
+            } else if (b === 'quarry_drill') {
+                const drillBob = Math.sin(t * 7) * (s * 0.04);
+                drawIsoBox(p.x, p.y, s * 0.94, sh * 0.94, s * 0.2, '#94a3b8', '#475569', '#334155');
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = Math.max(2, s * 0.06);
+                ctx.beginPath();
+                ctx.moveTo(p.x - s * 0.28, p.y - s * 0.18);
+                ctx.lineTo(p.x, p.y - s * 0.85);
+                ctx.lineTo(p.x + s * 0.28, p.y - s * 0.18);
+                ctx.stroke();
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.moveTo(p.x - s * 0.09, p.y - s * 0.56 + drillBob);
+                ctx.lineTo(p.x + s * 0.09, p.y - s * 0.56 + drillBob);
+                ctx.lineTo(p.x, p.y - s * 0.14 + drillBob);
+                ctx.closePath();
+                ctx.fill();
+            } else if (b === 'grand_bazaar') {
+                drawIsoBox(p.x, p.y, s * 1.08, sh * 1.08, s * 0.26, '#fef3c7', '#991b1b', '#7f1d1d');
+                drawDiamond(p.x, p.y - s * 0.26, s * 1.14, sh * 1.14, '#dc2626', '#fde047');
+                drawIsoBox(p.x, p.y - s * 0.28, s * 0.62, sh * 0.62, s * 0.24, '#fef08a', '#b91c1c', '#7f1d1d');
+                drawDiamond(p.x, p.y - s * 0.52, s * 0.72, sh * 0.72, '#f59e0b', '#fef9c3');
+            } else if (b === 'farm') {
+                drawDiamond(p.x, p.y, s * 1.12, sh * 1.12, '#78350f', '#92400e');
+                for (let i = -1; i <= 1; i++) {
+                    const sway = Math.sin(t * 2.4 + tile.r + i) * 2;
+                    drawIsoBox(p.x + i * s * 0.24, p.y + i * sh * 0.12, s * 0.16, sh * 0.2, s * 0.24, '#facc15', '#ca8a04', '#a16207');
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(p.x + i * s * 0.24 + sway, p.y - s * 0.26, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (b === 'bath') {
+                drawIsoBox(p.x, p.y, s * 1.02, sh * 1.02, s * 0.18, '#cbd5e1', '#64748b', '#475569');
+                drawDiamond(p.x, p.y - s * 0.18, s * 0.72, sh * 0.72, '#0ea5e9', '#e0f2fe');
+                drawDiamond(p.x, p.y - s * 0.16, s * 0.5, sh * 0.5, '#38bdf8', '#bae6fd');
+                drawIsoBox(p.x - s * 0.34, p.y - s * 0.18, s * 0.1, sh * 0.1, s * 0.28, '#e2e8f0', '#94a3b8', '#64748b');
+                drawIsoBox(p.x + s * 0.34, p.y - s * 0.18, s * 0.1, sh * 0.1, s * 0.28, '#e2e8f0', '#94a3b8', '#64748b');
+            } else if (b === 'archive') {
+                drawIsoBox(p.x, p.y, s * 0.78, sh * 0.78, s * 0.52, '#fde68a', '#92400e', '#78350f');
+                drawIsoBox(p.x, p.y - s * 0.52, s * 0.88, sh * 0.88, s * 0.1, '#f59e0b', '#b45309', '#78350f');
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(p.x - s * 0.08, p.y - s * 0.38, s * 0.16, s * 0.2);
+            } else if (b === 'temple') {
+                drawIsoBox(p.x, p.y, s * 1.04, sh * 1.04, s * 0.24, '#fef3c7', '#c2410c', '#9a3412');
+                drawIsoBox(p.x, p.y - s * 0.24, s * 0.72, sh * 0.72, s * 0.28, '#fde68a', '#b45309', '#78350f');
+                drawIsoBox(p.x, p.y - s * 0.52, s * 0.42, sh * 0.42, s * 0.32, '#fbbf24', '#d97706', '#92400e');
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.moveTo(p.x - s * 0.12, p.y - s * 0.84);
+                ctx.lineTo(p.x + s * 0.12, p.y - s * 0.84);
+                ctx.lineTo(p.x, p.y - s * 1.08);
+                ctx.closePath();
+                ctx.fill();
+            } else if (b === 'bazaar') {
+                drawIsoBox(p.x - s * 0.2, p.y, s * 0.52, sh * 0.52, s * 0.24, '#fed7aa', '#9a3412', '#7c2d12');
+                drawDiamond(p.x - s * 0.2, p.y - s * 0.24, s * 0.62, sh * 0.62, '#ea580c', '#fde047');
+                drawIsoBox(p.x + s * 0.22, p.y + sh * 0.08, s * 0.46, sh * 0.46, s * 0.2, '#fde68a', '#b45309', '#78350f');
+                drawDiamond(p.x + s * 0.22, p.y + sh * 0.08 - s * 0.2, s * 0.56, sh * 0.56, '#dc2626', '#fef08a');
+            } else if (b === 'observatory') {
+                drawIsoBox(p.x, p.y, s * 0.84, sh * 0.84, s * 0.56, '#e2e8f0', '#475569', '#334155');
+                ctx.fillStyle = '#0284c7';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y - s * 0.56, s * 0.34, Math.PI, 0);
+                ctx.fill();
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = Math.max(2, s * 0.08);
+                ctx.beginPath();
+                ctx.moveTo(p.x + s * 0.08, p.y - s * 0.7);
+                ctx.lineTo(p.x + s * 0.38, p.y - s * 0.94);
+                ctx.stroke();
+            } else if (b === 'granary') {
+                drawIsoBox(p.x, p.y, s * 0.98, sh * 0.98, s * 0.22, '#e7c89b', '#9a3412', '#7c2d12');
+                ctx.fillStyle = '#d97706';
+                ctx.beginPath();
+                ctx.arc(p.x - s * 0.2, p.y - s * 0.22, s * 0.22, Math.PI, 0);
+                ctx.arc(p.x + s * 0.2, p.y - s * 0.22, s * 0.22, Math.PI, 0);
+                ctx.fill();
+            } else if (b === 'gurukul') {
+                drawIsoBox(p.x, p.y, s * 0.92, sh * 0.92, s * 0.16, '#fef3c7', '#7c2d12', '#581c87');
+                drawIsoBox(p.x - s * 0.14, p.y - s * 0.16, s * 0.52, sh * 0.52, s * 0.3, '#fde68a', '#6b21a8', '#581c87');
+                ctx.fillStyle = '#16a34a';
+                ctx.beginPath();
+                ctx.arc(p.x + s * 0.26, p.y - s * 0.42, s * 0.2, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (b === 'foundry') {
+                drawIsoBox(p.x, p.y, s * 0.98, sh * 0.98, s * 0.32, '#64748b', '#334155', '#1e293b');
+                drawIsoBox(p.x - s * 0.22, p.y - s * 0.32, s * 0.2, sh * 0.2, s * 0.42, '#475569', '#1e293b', '#0f172a');
+                drawIsoBox(p.x + s * 0.14, p.y - s * 0.32, s * 0.2, sh * 0.2, s * 0.34, '#475569', '#1e293b', '#0f172a');
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.arc(p.x - s * 0.22, p.y - s * 0.78 - (Math.sin(t * 5) * 2), s * 0.08, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (b === 'guildhall') {
+                drawIsoBox(p.x, p.y, s * 1.06, sh * 1.06, s * 0.38, '#fef08a', '#92400e', '#78350f');
+                drawIsoBox(p.x, p.y - s * 0.38, s * 0.74, sh * 0.74, s * 0.22, '#f59e0b', '#b45309', '#78350f');
+                ctx.fillStyle = '#fde68a';
+                ctx.fillRect(p.x - s * 0.26, p.y - s * 0.34, s * 0.08, s * 0.32);
+                ctx.fillRect(p.x - s * 0.04, p.y - s * 0.34, s * 0.08, s * 0.32);
+                ctx.fillRect(p.x + s * 0.18, p.y - s * 0.34, s * 0.08, s * 0.32);
+            } else if (b === 'caravanserai') {
+                drawIsoBox(p.x, p.y, s * 1.1, sh * 1.1, s * 0.28, '#fed7aa', '#b45309', '#78350f');
+                drawDiamond(p.x, p.y - s * 0.28, s * 0.66, sh * 0.66, '#78350f', '#fde68a');
+                drawDiamond(p.x, p.y - s * 0.26, s * 0.32, sh * 0.32, '#0ea5e9', '#e0f2fe');
+            } else if (b === 'taj') {
+                drawIsoBox(p.x, p.y, s * 1.24, sh * 1.24, s * 0.16, '#e7d3a6', '#b6955c', '#8f703d');
+                const tiers = [
+                    { w: 1.12, h: 0.22, top: '#f3dfae', left: '#c9a667', right: '#9e7d45' },
+                    { w: 0.86, h: 0.22, top: '#f7e6ba', left: '#d4b272', right: '#a8864c' },
+                    { w: 0.60, h: 0.22, top: '#fbecc4', left: '#dfb973', right: '#b59050' },
+                    { w: 0.34, h: 0.20, top: '#fde68a', left: '#eab308', right: '#ca8a04' }
+                ];
+                let yCursor = p.y - s * 0.16;
+                for (const tier of tiers) {
+                    const tw = s * tier.w;
+                    const th = sh * tier.w;
+                    const tht = s * tier.h;
+                    drawIsoBox(p.x, yCursor, tw, th, tht, tier.top, tier.left, tier.right);
+                    yCursor -= tht;
+                }
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.moveTo(p.x - s * 0.17, yCursor);
+                ctx.lineTo(p.x + s * 0.17, yCursor);
+                ctx.lineTo(p.x, yCursor - s * 0.24);
+                ctx.closePath();
+                ctx.fill();
+            } else if (b === 'terraced_farm') {
+                drawIsoBox(p.x, p.y, s * 1.12, sh * 1.12, s * 0.14, '#84cc16', '#4d7c0f', '#3f6212');
+                drawIsoBox(p.x, p.y - s * 0.14, s * 0.84, sh * 0.84, s * 0.14, '#a3e635', '#65a30d', '#4d7c0f');
+                drawIsoBox(p.x, p.y - s * 0.28, s * 0.56, sh * 0.56, s * 0.12, '#fde047', '#ca8a04', '#a16207');
+                ctx.fillStyle = '#15803d';
+                ctx.beginPath();
+                ctx.arc(p.x - s * 0.25, p.y - s * 0.24, 3.5, 0, Math.PI * 2);
+                ctx.arc(p.x + s * 0.25, p.y - s * 0.22, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (b === 'aqueduct_orchard') {
+                drawIsoBox(p.x, p.y, s * 1.1, sh * 1.1, s * 0.16, '#bef264', '#4d7c0f', '#365314');
+                drawIsoBox(p.x, p.y - s * 0.24, s * 1.04, sh * 0.22, s * 0.1, '#38bdf8', '#0284c7', '#0369a1');
+                const treeOffsets = [[-0.3, -0.14], [0.3, -0.14], [0, -0.34]];
+                for (const [ox, oy] of treeOffsets) {
+                    const sway = Math.sin(t * 2.2 + tile.r + ox * 5) * 1.6;
+                    ctx.fillStyle = '#16a34a';
+                    ctx.beginPath();
+                    ctx.arc(p.x + s * ox + sway, p.y + s * oy - s * 0.22, s * 0.16, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(p.x + s * ox + 3 + sway, p.y + s * oy - s * 0.2, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (b === 'royal_gardens') {
+                drawIsoBox(p.x, p.y, s * 1.16, sh * 1.16, s * 0.14, '#dcfce7', '#15803d', '#166534');
+                drawDiamond(p.x, p.y - s * 0.14, s * 0.56, sh * 0.56, '#0ea5e9', '#e0f2fe');
+                const blooms = [
+                    [-0.36, -0.14, '#f43f5e'],
+                    [0.36, -0.14, '#ec4899'],
+                    [0, -0.36, '#f59e0b'],
+                    [0, 0.08, '#a855f7']
+                ];
+                for (const [ox, oy, col] of blooms) {
+                    const pulse = 1 + Math.sin(t * 3.2 + ox * 6) * 0.15;
+                    ctx.fillStyle = col;
+                    ctx.beginPath();
+                    ctx.arc(p.x + s * ox, p.y + s * oy - s * 0.14, s * 0.1 * pulse, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function inBounds(r, c) {
+            return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE;
+        }
+
+        function neighbors4(r, c) {
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+            const res = [];
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (inBounds(nr, nc)) res.push([nr, nc]);
+            }
+            return res;
+        }
+
+        function generateMap(seed) {
+            const rand = mulberry32(seed);
+            const grid = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                const row = [];
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    row.push({ r, c, terrain: 'arid', elev: 0, building: null });
+                }
+                grid.push(row);
+            }
+
+            let col = 2 + Math.floor(rand() * 4);
+            const riverCoords = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                grid[r][col].terrain = 'river';
+                riverCoords.push([r, col]);
+                if (rand() < 0.28) {
+                    const side = col + (rand() < 0.5 ? -1 : 1);
+                    if (side >= 1 && side <= GRID_SIZE - 2) {
+                        grid[r][side].terrain = 'river';
+                        riverCoords.push([r, side]);
+                    }
+                }
+                const delta = Math.floor(rand() * 3) - 1;
+                col = Math.max(1, Math.min(GRID_SIZE - 2, col + delta));
+            }
+
+            for (const [rr, rc] of riverCoords) {
+                for (const [nr, nc] of neighbors4(rr, rc)) {
+                    if (grid[nr][nc].terrain !== 'river') {
+                        grid[nr][nc].terrain = 'fertile';
+                    }
+                }
+            }
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c].terrain === 'arid' && rand() < 0.34) {
+                        grid[r][c].terrain = 'rocky';
+                        grid[r][c].elev = 0.22;
+                    }
+                }
+            }
+
+            let buildableCount = 0;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c].terrain !== 'river') buildableCount++;
+                }
+            }
+            if (buildableCount < 4) {
+                grid[3][0].terrain = 'fertile';
+                grid[3][1].terrain = 'fertile';
+                grid[4][0].terrain = 'arid';
+                grid[4][1].terrain = 'arid';
+            }
+
+            return grid;
+        }
+
+        /* =====================================================================
+           4. GAME STATE & YIELD CALCULATION
+        ===================================================================== */
+        let state = null;
+        let selectedTool = 'house';
+        let expandedTool = null;
+        let isTurning = false;
+        let pendingPlacement = null;
+        let stagedTile = null;
+
+        function createInitialState() {
+            const seed = Math.floor(1000 + Math.random() * 8999);
+            const grid = generateMap(seed);
+            let placedStarter = false;
+            for (let r = 0; r < GRID_SIZE && !placedStarter; r++) {
+                for (let c = 0; c < GRID_SIZE && !placedStarter; c++) {
+                    if (grid[r][c].terrain === 'fertile') {
+                        grid[r][c].building = 'farm';
+                        placedStarter = true;
+                    }
+                }
+            }
+            return {
+                seed,
+                turn: 1,
+                era: 1,
+                food: 30,
+                gold: 48,
+                mat: 26,
+                wisdom: 0,
+                bonusPop: 0,
+                victory: false,
+                grid,
+                simTime: 0
+            };
+        }
+
+        function isAdjacentToBuilding(r, c, buildingId) {
+            return neighbors4(r, c).some(([nr, nc]) => state.grid[nr][nc].building === buildingId);
+        }
+
+        function isAdjacentToRiver(r, c) {
+            return neighbors4(r, c).some(([nr, nc]) => state.grid[nr][nc].terrain === 'river');
+        }
+
+        function getSameCategoryAdjacencyInfo(r, c) {
+            if (!state || !inBounds(r, c)) {
+                return { count: 0, rate: 0, mult: 1, pct: 0 };
+            }
+            const tile = state.grid[r][c];
+            const b = tile.building ? BUILDING_MAP[tile.building] : null;
+            if (!b || b.id === 'demolish') {
+                return { count: 0, rate: 0, mult: 1, pct: 0 };
+            }
+            const rank = getBuildingCategoryRank(b);
+            if (rank < 0) {
+                return { count: 0, rate: 0, mult: 1, pct: 0 };
+            }
+            const count = neighbors4(r, c).filter(([nr, nc]) => {
+                const nbId = state.grid[nr][nc].building;
+                if (!nbId) return false;
+                const nb = BUILDING_MAP[nbId];
+                return nb && getBuildingCategoryRank(nb) === rank;
+            }).length;
+            const rate = ADJ_BONUS_BY_ERA[b.era] || 0;
+            const mult = 1 + count * rate;
+            return { count, rate, mult, pct: Math.round(count * rate * 100) };
+        }
+
+        function calcYields() {
+            if (!state || !Array.isArray(state.grid)) {
+                return { pop: 0, food: 0, gold: 0, mat: 0, wisdom: 0, netFood: 0, upkeepFood: 0 };
+            }
+
+            let pop = 2 + (state.bonusPop || 0);
+            let food = 2;
+            let gold = 2;
+            let mat = 1;
+            let wisdom = 0;
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const tile = state.grid[r][c];
+                    if (tile.terrain === 'rocky' && !tile.building) {
+                        mat += 0.5;
+                    }
+                    const bId = tile.building;
+                    if (!bId) continue;
+                    const b = BUILDING_MAP[bId];
+                    if (!b || bId === 'demolish') continue;
+
+                    const adjInfo = getSameCategoryAdjacencyInfo(r, c);
+                    const sameCatMult = adjInfo.mult;
+
+                    let tilePop = b.pop;
+                    let tileFood = b.food;
+                    let tileGold = b.gold;
+                    let tileMat = b.mat;
+                    let tileWisdom = b.wisdom;
+
+                    if (bId === 'farm' && (tile.terrain === 'fertile' || isAdjacentToRiver(r, c))) {
+                        tileFood += 2;
+                    }
+                    if (bId === 'terraced_farm' && (tile.terrain === 'fertile' || isAdjacentToRiver(r, c))) {
+                        tileFood += 4;
+                    }
+                    if (bId === 'aqueduct_orchard' && (tile.terrain === 'fertile' || isAdjacentToRiver(r, c))) {
+                        tileFood += 7;
+                    }
+                    if (bId === 'royal_gardens' && (tile.terrain === 'fertile' || isAdjacentToRiver(r, c))) {
+                        tileFood += 12;
+                    }
+                    if (bId === 'quarry_drill') {
+                        if (tile.terrain === 'rocky') {
+                            tileMat += 8;
+                            tileGold += 2;
+                        } else if (neighbors4(r, c).some(([nr, nc]) => state.grid[nr][nc].terrain === 'rocky')) {
+                            tileMat += 2;
+                        }
+                    }
+
+                    tilePop *= sameCatMult;
+                    tileFood *= sameCatMult;
+                    tileGold *= sameCatMult;
+                    tileMat *= sameCatMult;
+                    tileWisdom *= sameCatMult;
+
+                    if (bId === 'bath') {
+                        const adjHouses = neighbors4(r, c).filter(([nr, nc]) => HOUSE_IDS.has(state.grid[nr][nc].building)).length;
+                        tileWisdom += adjHouses * 2;
+                    }
+                    if (bId === 'archive' && isAdjacentToBuilding(r, c, 'bath')) {
+                        tileWisdom += 2;
+                    }
+
+                    pop += tilePop;
+                    food += tileFood;
+                    gold += tileGold;
+                    mat += tileMat;
+                    wisdom += tileWisdom;
+                }
+            }
+
+            const upkeepFood = Math.ceil(pop / 2.2);
+            const roundedPop = Math.round(pop);
+            const roundedFood = Math.round(food);
+            const roundedGold = Math.round(gold);
+            const roundedMat = Math.round(mat);
+            const roundedWisdom = Math.round(wisdom);
+            const netFood = roundedFood - upkeepFood;
+
+            return {
+                pop: roundedPop,
+                food: roundedFood,
+                gold: roundedGold,
+                mat: roundedMat,
+                wisdom: roundedWisdom,
+                upkeepFood,
+                netFood
+            };
+        }
+
+        function checkEraProgression() {
+            const y = calcYields();
+            while (state.era < ERAS.length) {
+                const nextEra = ERAS[state.era];
+                if (!nextEra) break;
+                if (state.gold >= nextEra.reqGold && state.wisdom >= nextEra.reqWisdom && y.pop >= nextEra.reqPop) {
+                    state.gold -= nextEra.reqGold;
+                    state.era = nextEra.id;
+                    playSfx('era');
+                    spawnFloatingAtCenter(`-${nextEra.reqGold}🪙 → ยุค ${nextEra.id}`);
+                    setHint(`✨ ฟาโรห์ ${pharaohName} จ่าย ${nextEra.reqGold.toLocaleString()}🪙 เปลี่ยนผ่านสู่ ${nextEra.name}!`);
+                } else {
+                    break;
+                }
+            }
+        }
+
+        function endTurn() {
+            if (isTurning || !state) return;
+            isTurning = true;
+            const turnBtn = document.getElementById('btn-end-turn');
+            if (turnBtn) turnBtn.disabled = true;
+            try {
+                const y = calcYields();
+                state.turn += 1;
+                state.food = Math.max(0, Math.round(state.food + y.netFood));
+                state.gold = Math.max(0, Math.round(state.gold + y.gold));
+                state.mat = Math.max(0, Math.round(state.mat + y.mat));
+                state.wisdom = Math.max(0, Math.round(state.wisdom + y.wisdom));
+
+                let growthNote = '';
+                const growthRule = POP_GROWTH_BY_ERA[state.era] || POP_GROWTH_BY_ERA[1];
+                if (growthRule && state.turn % growthRule.interval === 0) {
+                    const gainPop = Math.max(1, Math.ceil(y.pop * growthRule.rate));
+                    state.bonusPop = (state.bonusPop || 0) + gainPop;
+                    const pctLabel = Math.round(growthRule.rate * 100);
+                    growthNote = ` • 👥+${gainPop} (เติบโต +${pctLabel}% ทุก ${growthRule.interval} เทิร์น)`;
+                    spawnFloatingAtCenter(`+${gainPop} 👥`);
+                }
+
+                checkEraProgression();
+                playSfx('turn');
+                spawnFloatingAtCenter(`+${y.wisdom} 🕉️`);
+                updateHud();
+                renderDock();
+            } catch (err) {
+                showErrorBanner(err && err.message ? err.message : 'จบเทิร์นขัดข้อง');
+            } finally {
+                isTurning = false;
+                if (turnBtn) turnBtn.disabled = false;
+            }
+        }
+        window.endTurn = endTurn;
+
+        /* =====================================================================
+           5. 32-BEAT ANCIENT EGYPTIAN-STYLE WEB AUDIO API BGM + SFX
+        ===================================================================== */
+        let audioCtx = null;
+        let masterGain = null;
+        let sfxEnabled = true;
+        let bgmEnabled = true;
+        let bgmTimer = null;
+        let nextNoteTime = 0;
+        let currentStep = 0;
+
+        const PHRYGIAN_DOM = [
+            146.83, 155.56, 196.00, 220.00, 233.08, 261.63, 293.66, 311.13, 392.00, 440.00
+        ];
+
+        const MELODY_64 = [
+            0, -1, 2, 4, 3, -1, 2, 1,
+            0, -1, 4, 6, 5, 4, 3, -1,
+            6, -1, 7, 8, 7, -1, 6, 4,
+            3, 2, 1, 2, 0, -1, 0, -1,
+            4, -1, 6, 7, 8, -1, 7, 6,
+            5, 4, 3, -1, 4, 2, 1, -1,
+            2, 3, 4, 6, 7, 6, 4, 3,
+            2, 1, 0, -1, 2, 1, 0, -1
+        ];
+
+        function ensureAudio() {
+            try {
+                const Ctor = window.AudioContext || window.webkitAudioContext;
+                if (!Ctor) return null;
+                if (!audioCtx) {
+                    audioCtx = new Ctor();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = 0.22;
+                    masterGain.connect(audioCtx.destination);
+                    audioCtx.onstatechange = function () {
+                        updateAudioLabels();
+                    };
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                return audioCtx;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function scheduleTone(freq, time, dur, type, gainPeak) {
+            if (!audioCtx || !masterGain || audioCtx.state !== 'running') return;
+            if (!Number.isFinite(freq) || freq <= 0 || !Number.isFinite(time) || time < 0) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, time);
+                g.gain.setValueAtTime(0.0001, time);
+                g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainPeak), time + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+                osc.connect(g);
+                g.connect(masterGain);
+                osc.start(time);
+                osc.stop(time + dur + 0.03);
+            } catch (_) {}
+        }
+
+        function schedulePercussion(time, accent) {
+            if (!audioCtx || !masterGain || audioCtx.state !== 'running') return;
+            try {
+                const bufLen = Math.floor(audioCtx.sampleRate * 0.05);
+                const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < bufLen; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.35));
+                }
+                const src = audioCtx.createBufferSource();
+                src.buffer = buf;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(accent ? 1900 : 3200, time);
+                const g = audioCtx.createGain();
+                g.gain.setValueAtTime(accent ? 0.16 : 0.07, time);
+                g.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+                src.connect(filter);
+                filter.connect(g);
+                g.connect(masterGain);
+                src.start(time);
+            } catch (_) {}
+        }
+
+        function scheduleBgmBeat(step, time) {
+            if (step % 8 === 0) {
+                const droneFreq = (step % 64 >= 32) ? 65.41 : 73.42;
+                scheduleTone(droneFreq, time, 1.55, 'sawtooth', 0.07);
+                scheduleTone(droneFreq * 2, time, 1.55, 'triangle', 0.05);
+            }
+            const noteIdx = MELODY_64[step % 64];
+            if (noteIdx >= 0) {
+                scheduleTone(PHRYGIAN_DOM[noteIdx], time, 0.34, 'triangle', 0.16);
+            }
+            if (step % 4 === 0) schedulePercussion(time, true);
+            else if (step % 2 === 1) schedulePercussion(time, false);
+        }
+
+        function bgmTick() {
+            if (!bgmEnabled) return;
+            const ctx = ensureAudio();
+            if (!ctx || ctx.state !== 'running') {
+                updateAudioLabels();
+                return;
+            }
+            const stepSec = 0.21;
+            const lookahead = 0.24;
+            if (!Number.isFinite(nextNoteTime) || nextNoteTime < ctx.currentTime - 0.1) {
+                nextNoteTime = ctx.currentTime + 0.03;
+            }
+            let count = 0;
+            while (nextNoteTime < ctx.currentTime + lookahead && count < 6) {
+                const idx = currentStep % 64;
+                scheduleBgmBeat(idx, nextNoteTime);
+                nextNoteTime += stepSec;
+                currentStep = (currentStep + 1) % 64;
+                count++;
+            }
+            updateAudioLabels();
+        }
+
+        function startBgmLoop() {
+            stopBgmLoop();
+            bgmTimer = setInterval(bgmTick, 80);
+        }
+
+        function stopBgmLoop() {
+            if (bgmTimer) {
+                clearInterval(bgmTimer);
+                bgmTimer = null;
+            }
+        }
+
+        window.toggleBgm = function () {
+            bgmEnabled = !bgmEnabled;
+            if (bgmEnabled) {
+                const ctx = ensureAudio();
+                nextNoteTime = ctx ? ctx.currentTime + 0.04 : 0;
+                startBgmLoop();
+                bgmTick();
+            } else {
+                stopBgmLoop();
+            }
+            updateAudioLabels();
+        };
+
+        window.toggleSfx = function () {
+            sfxEnabled = !sfxEnabled;
+            if (sfxEnabled) ensureAudio();
+            updateAudioLabels();
+        };
+
+        function playSfx(kind) {
+            if (!sfxEnabled) return;
+            const ctx = ensureAudio();
+            if (!ctx || ctx.state !== 'running') return;
+            const t = ctx.currentTime + 0.01;
+            if (kind === 'build') {
+                scheduleTone(293.66, t, 0.12, 'triangle', 0.18);
+                scheduleTone(440, t + 0.07, 0.16, 'triangle', 0.16);
+            } else if (kind === 'demolish') {
+                scheduleTone(196, t, 0.15, 'sawtooth', 0.12);
+            } else if (kind === 'turn') {
+                scheduleTone(392, t, 0.12, 'sine', 0.14);
+                scheduleTone(587.33, t + 0.08, 0.18, 'sine', 0.12);
+            } else if (kind === 'era') {
+                scheduleTone(293.66, t, 0.2, 'triangle', 0.2);
+                scheduleTone(440, t + 0.12, 0.2, 'triangle', 0.2);
+                scheduleTone(587.33, t + 0.24, 0.35, 'triangle', 0.22);
+            } else if (kind === 'error') {
+                scheduleTone(130, t, 0.14, 'sawtooth', 0.12);
+            }
+        }
+
+        function updateAudioLabels() {
+            const btn = document.getElementById('btn-bgm');
+            const bgmIcon = document.getElementById('bgm-icon');
+            const sfxBtn = document.getElementById('btn-sfx');
+            const sfxIcon = document.getElementById('sfx-icon');
+            if (btn) {
+                btn.classList.toggle('active', bgmEnabled);
+                btn.setAttribute('aria-pressed', bgmEnabled ? 'true' : 'false');
+            }
+            if (bgmIcon) bgmIcon.textContent = bgmEnabled ? '🎵' : '🔇';
+            if (sfxBtn) {
+                sfxBtn.classList.toggle('active', sfxEnabled);
+                const textNode = sfxBtn.querySelector('span:last-child');
+                if (textNode) textNode.textContent = sfxEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
+            }
+            if (sfxIcon) sfxIcon.textContent = sfxEnabled ? '🔊' : '🔇';
+        }
+
+        function unlockAudioOnGesture() {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            if (ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+            }
+            if (bgmEnabled && !bgmTimer) {
+                nextNoteTime = ctx.currentTime + 0.04;
+                startBgmLoop();
+                bgmTick();
+            }
+            updateAudioLabels();
+        }
+
+        document.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true });
+        document.addEventListener('keydown', unlockAudioOnGesture, { passive: true });
+
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) {
+                stopRafLoop();
+                stopIntroLoop();
+                stopBgmLoop();
+                if (audioCtx && audioCtx.state === 'running') {
+                    audioCtx.suspend().catch(() => {});
+                }
+            } else {
+                if (audioCtx && audioCtx.state === 'suspended' && (bgmEnabled || sfxEnabled)) {
+                    audioCtx.resume().catch(() => {});
+                }
+                if (bgmEnabled) startBgmLoop();
+                const intro = document.getElementById('intro-screen');
+                if (intro && !intro.classList.contains('hidden')) {
+                    introRafId = requestAnimationFrame(drawIntroArtwork);
+                }
+                startRafLoop();
+            }
+            updateAudioLabels();
+        });
+
+        /* =====================================================================
+           6. ISOMETRIC 2.5D CANVAS RENDERER + 3D ARCHITECTURAL MODELS
+        ===================================================================== */
+        const viewport = document.getElementById('viewport');
+        const canvas = document.getElementById('iso-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let cam = { x: 0, y: 0, zoom: 1 };
+        let hoverTile = null;
+        let selectedTile = null;
+        let rafId = null;
+        let lastFrameMs = 0;
+        let resizeTimer = null;
+        let floatingPopups = [];
+
+        function resizeCanvasNow() {
+            if (!viewport || !canvas || !ctx) return;
+            const rect = viewport.getBoundingClientRect();
+            const w = Math.max(1, Math.round(rect.width));
+            const h = Math.max(1, Math.round(rect.height));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const targetW = Math.round(w * dpr);
+            const targetH = Math.round(h * dpr);
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+                canvas.width = targetW;
+                canvas.height = targetH;
+            }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function scheduleResize() {
+            if (resizeTimer) clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function () {
+                resizeTimer = null;
+                resizeCanvasNow();
+            }, 90);
+        }
+
+        function drawDiamond(cx, cy, tileW, tileH, fill, stroke) {
+            const hw = tileW * 0.5;
+            const hh = tileH * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - hh);
+            ctx.lineTo(cx + hw, cy);
+            ctx.lineTo(cx, cy + hh);
+            ctx.lineTo(cx - hw, cy);
+            ctx.closePath();
+            if (fill) {
+                ctx.fillStyle = fill;
+                ctx.fill();
+            }
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
+
+        function drawIsoBox(cx, cy, w, d, h, topCol, leftCol, rightCol) {
+            const hw = w * 0.5;
+            const hd = d * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - hw, cy);
+            ctx.lineTo(cx, cy + hd);
+            ctx.lineTo(cx, cy + hd - h);
+            ctx.lineTo(cx - hw, cy - h);
+            ctx.closePath();
+            ctx.fillStyle = leftCol;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(cx + hw, cy);
+            ctx.lineTo(cx, cy + hd);
+            ctx.lineTo(cx, cy + hd - h);
+            ctx.lineTo(cx + hw, cy - h);
+            ctx.closePath();
+            ctx.fillStyle = rightCol;
+            ctx.fill();
+            drawDiamond(cx, cy - h, w, d, topCol, 'rgba(0,0,0,0.16)');
+        }
+
+        function getIsoMetrics() {
+            const w = viewport ? viewport.clientWidth : 640;
+            const h = viewport ? viewport.clientHeight : 420;
+            const baseTileW = Math.max(40, Math.min(84, w / 12.6)) * cam.zoom;
+            const tileW = baseTileW;
+            const tileH = baseTileW * 0.54;
+            const originX = w * 0.5 + cam.x;
+            const originY = h * 0.16 + cam.y;
+            return { w, h, tileW, tileH, originX, originY };
+        }
+
+        function gridToScreen(r, c, elev) {
+            const m = getIsoMetrics();
+            const x = m.originX + (c - r) * (m.tileW * 0.5);
+            const y = m.originY + (c + r) * (m.tileH * 0.5) - (elev || 0) * (m.tileW * 0.45);
+            return { x, y };
+        }
+
+        function screenToGrid(px, py) {
+            const m = getIsoMetrics();
+            const dx = px - m.originX;
+            const dy = py - m.originY;
+            const halfW = m.tileW * 0.5;
+            const halfH = m.tileH * 0.5;
+            const cExact = 0.5 * (dx / halfW + dy / halfH);
+            const rExact = 0.5 * (dy / halfH - dx / halfW);
+            const c = Math.floor(cExact);
+            const r = Math.floor(rExact);
+            if (inBounds(r, c)) return { r, c };
+
+            let best = null;
+            let bestDist = Infinity;
+            for (let rr = 0; rr < GRID_SIZE; rr++) {
+                for (let cc = 0; cc < GRID_SIZE; cc++) {
+                    const p = gridToScreen(rr, cc, state && state.grid[rr][cc] ? state.grid[rr][cc].elev : 0);
+                    const dist = Math.hypot((px - p.x) / halfW, (py - p.y) / halfH);
+                    if (dist < 0.85 && dist < bestDist) {
+                        bestDist = dist;
+                        best = { r: rr, c: cc };
+                    }
+                }
+            }
+            return best;
+        }
+
+        function spawnFloatingAtCenter(text) {
+            floatingPopups.push({
+                r: 7, c: 7, text, start: performance.now()
+            });
+        }
+
+        function renderFrame(nowMs) {
+            rafId = null;
+            if (document.hidden) return;
+            try {
+                const safeNow = Number.isFinite(nowMs) ? nowMs : performance.now();
+                const dt = lastFrameMs ? Math.max(0, Math.min((safeNow - lastFrameMs) * 0.001, 0.05)) : 0.016;
+                lastFrameMs = safeNow;
+                if (state) state.simTime += dt;
+                const t = state ? state.simTime : 0;
+
+                const w = viewport.clientWidth;
+                const h = viewport.clientHeight;
+                if (w <= 0 || h <= 0) {
+                    rafId = requestAnimationFrame(renderFrame);
+                    return;
+                }
+                ctx.clearRect(0, 0, w, h);
+
+                const m = getIsoMetrics();
+                const tiles = [];
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        tiles.push(state.grid[r][c]);
+                    }
+                }
+                tiles.sort((a, b) => (a.r + a.c) - (b.r + b.c));
+
+                for (const tile of tiles) {
+                    const p = gridToScreen(tile.r, tile.c, tile.elev);
+                    const isHover = hoverTile && hoverTile.r === tile.r && hoverTile.c === tile.c;
+                    const isSel = selectedTile && selectedTile.r === tile.r && selectedTile.c === tile.c;
+                    const isStaged = stagedTile && stagedTile.r === tile.r && stagedTile.c === tile.c;
+
+                    let fill = '#e5d1ab';
+                    let sideL = '#b89b6a';
+                    let sideR = '#94784a';
+                    if (tile.terrain === 'river') {
+                        const wave = Math.sin(t * 3 + tile.r * 0.7 + tile.c * 0.5) * 0.5 + 0.5;
+                        fill = wave > 0.5 ? '#0ea5e9' : '#0284c7';
+                        sideL = '#0369a1';
+                        sideR = '#1e3a8a';
+                    } else if (tile.terrain === 'fertile') {
+                        fill = '#a3cf62';
+                        sideL = '#65a30d';
+                        sideR = '#4d7c0f';
+                    } else if (tile.terrain === 'rocky') {
+                        fill = '#c29b61';
+                        sideL = '#854d0e';
+                        sideR = '#713f12';
+                    }
+
+                    const depth = m.tileH * 0.48;
+                    const hw = m.tileW * 0.5;
+                    const hh = m.tileH * 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x - hw, p.y);
+                    ctx.lineTo(p.x, p.y + hh);
+                    ctx.lineTo(p.x, p.y + hh + depth);
+                    ctx.lineTo(p.x - hw, p.y + depth);
+                    ctx.closePath();
+                    ctx.fillStyle = sideL;
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(p.x + hw, p.y);
+                    ctx.lineTo(p.x, p.y + hh);
+                    ctx.lineTo(p.x, p.y + hh + depth);
+                    ctx.lineTo(p.x + hw, p.y + depth);
+                    ctx.closePath();
+                    ctx.fillStyle = sideR;
+                    ctx.fill();
+
+                    const stroke = isStaged ? '#22c55e' : (isHover ? '#fef08a' : (isSel ? '#ffffff' : 'rgba(36,29,24,0.28)'));
+                    drawDiamond(p.x, p.y, m.tileW, m.tileH, fill, stroke);
+                    if (isStaged) {
+                        drawDiamond(p.x, p.y, m.tileW * 0.92, m.tileH * 0.92, 'rgba(34, 197, 94, 0.42)', '#16a34a');
+                    }
+                    drawBuilding3D(tile, t, isStaged && stagedTile ? stagedTile.buildingId : null);
+                }
+
+                floatingPopups = floatingPopups.filter(pop => {
+                    const age = (safeNow - pop.start) / 1100;
+                    if (age >= 1) return false;
+                    const pos = gridToScreen(pop.r, pop.c, 0.8 + age * 1.1);
+                    ctx.save();
+                    ctx.globalAlpha = 1 - age;
+                    ctx.font = '700 14px system-ui, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.strokeStyle = '#131d36';
+                    ctx.lineWidth = 3;
+                    ctx.strokeText(pop.text, pos.x, pos.y);
+                    ctx.fillStyle = '#fde68a';
+                    ctx.fillText(pop.text, pos.x, pos.y);
+                    ctx.restore();
+                    return true;
+                });
+            } catch (err) {
+                showErrorBanner(err && err.message ? err.message : 'เรนเดอร์ขัดข้อง');
+            }
+
+            if (rafId === null && !document.hidden) {
+                rafId = requestAnimationFrame(renderFrame);
+            }
+        }
+
+        function startRafLoop() {
+            stopRafLoop();
+            if (document.hidden) return;
+            lastFrameMs = performance.now();
+            rafId = requestAnimationFrame(renderFrame);
+        }
+
+        function stopRafLoop() {
+            if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+        }
+
+        /* =====================================================================
+           7. INPUT HANDLING (CLICK, PAN, ZOOM, INSPECTOR)
+        ===================================================================== */
+        let dragState = { active: false, moved: false, startX: 0, startY: 0, camX: 0, camY: 0 };
+
+        canvas.addEventListener('pointerdown', function (e) {
+            ensureAudio();
+            dragState = {
+                active: true,
+                moved: false,
+                startX: e.clientX,
+                startY: e.clientY,
+                camX: cam.x,
+                camY: cam.y
+            };
+            canvas.classList.add('dragging');
+        });
+
+        window.addEventListener('pointermove', function (e) {
+            const rect = canvas.getBoundingClientRect();
+            const px = e.clientX - rect.left;
+            const py = e.clientY - rect.top;
+
+            if (dragState.active) {
+                const dx = e.clientX - dragState.startX;
+                const dy = e.clientY - dragState.startY;
+                if (Math.hypot(dx, dy) > 6) dragState.moved = true;
+                if (dragState.moved) {
+                    cam.x = Math.max(-540, Math.min(540, dragState.camX + dx));
+                    cam.y = Math.max(-380, Math.min(380, dragState.camY + dy));
+                }
+                return;
+            }
+
+            const hit = screenToGrid(px, py);
+            hoverTile = hit;
+            updateInspector(hit);
+        });
+
+        window.addEventListener('pointerup', function (e) {
+            if (!dragState.active) return;
+            const wasClick = !dragState.moved;
+            dragState.active = false;
+            canvas.classList.remove('dragging');
+            if (!wasClick) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const hit = screenToGrid(e.clientX - rect.left, e.clientY - rect.top);
+            if (!hit) return;
+            selectedTile = hit;
+            updateInspector(hit);
+            applyToolAt(hit.r, hit.c);
+        });
+
+        canvas.addEventListener('wheel', function (e) {
+            e.preventDefault();
+            zoomCamera(e.deltaY < 0 ? 1.1 : 0.9);
+        }, { passive: false });
+
+        window.zoomCamera = function (factor) {
+            cam.zoom = Math.max(0.65, Math.min(1.65, cam.zoom * factor));
+        };
+
+        window.resetCamera = function () {
+            cam = { x: 0, y: 0, zoom: 1 };
+        };
+
+        function applyToolAt(r, c) {
+            if (!state || !inBounds(r, c)) return;
+            const tile = state.grid[r][c];
+            if (tile.terrain === 'river') {
+                stagedTile = null;
+                playSfx('error');
+                setHint('🌊 สร้างบนแม่น้ำไนล์ไม่ได้ แต่พื้นที่ข้างเคียงอุดมสมบูรณ์');
+                return;
+            }
+
+            if (selectedTool === 'demolish') {
+                if (!tile.building) return;
+                const prev = BUILDING_MAP[tile.building];
+                const refund = prev ? Math.floor(prev.costGold * 0.35) : 0;
+                state.gold += refund;
+                tile.building = null;
+                stagedTile = null;
+                playSfx('demolish');
+                floatingPopups.push({ r, c, text: `+${refund}🪙`, start: performance.now() });
+                setHint(`🔨 รื้อถอนแล้ว ได้รับทองคำคืน ${refund}`);
+                updateHud();
+                renderDock();
+                return;
+            }
+
+            if (tile.building) {
+                const b = BUILDING_MAP[selectedTool];
+                if (!b || !canOverwriteBuilding(tile.building, b.id)) {
+                    stagedTile = null;
+                    playSfx('error');
+                    setHint('⚠️ ช่องนี้มีสิ่งก่อสร้างอยู่แล้ว (วางทับได้เฉพาะการ์ดประเภทเดียวกันที่ยุคเท่ากันหรือสูงกว่า) หรือเลือก "รื้อถอน"');
+                    return;
+                }
+            }
+
+            const b = BUILDING_MAP[selectedTool];
+            if (!b) return;
+            if (b.id === 'quarry_drill' && tile.terrain !== 'rocky') {
+                stagedTile = null;
+                playSfx('error');
+                setHint('⛏️ เหมืองหินกิซาต้องสร้างบนช่องเนินหินเท่านั้น');
+                return;
+            }
+            if (state.era < b.era) {
+                stagedTile = null;
+                playSfx('error');
+                setHint(`🔒 ${b.name} ปลดล็อกในยุคที่ ${b.era}`);
+                return;
+            }
+            const prevBuilding = tile.building ? BUILDING_MAP[tile.building] : null;
+            const overwriteRefund = prevBuilding ? Math.floor(prevBuilding.costGold * 0.35) : 0;
+            const effectiveGold = state.gold + overwriteRefund;
+            if (state.food < b.costFood || effectiveGold < b.costGold || state.mat < b.costMat) {
+                stagedTile = null;
+                playSfx('error');
+                showToast('ทรัพยากรไม่เพียงพอ');
+                setHint(`⚠️ ทรัพยากรไม่พอสำหรับสร้าง ${b.name}`);
+                return;
+            }
+            const yNow = calcYields();
+            if ((b.reqWisdom && state.wisdom < b.reqWisdom) || (b.reqPop && yNow.pop < b.reqPop)) {
+                stagedTile = null;
+                playSfx('error');
+                showToast(`ต้องมีปัญญา ${b.reqWisdom || 0} และประชากร ${b.reqPop || 0}`);
+                setHint(`⚠️ เงื่อนไขไม่พอสำหรับสร้าง ${b.name}: ต้องการ ${b.reqWisdom || 0}🕉️ และ ${b.reqPop || 0}👥`);
+                return;
+            }
+
+            if (!stagedTile || stagedTile.r !== r || stagedTile.c !== c || stagedTile.buildingId !== b.id) {
+                stagedTile = { r, c, buildingId: b.id };
+                const modeLabel = prevBuilding ? `อัปเกรดทับ ${prevBuilding.icon} ${prevBuilding.name} (คืน ${overwriteRefund}🪙)` : 'วาง';
+                setHint(`🟢 เลือกช่อง (${r + 1}, ${c + 1}) เพื่อ${modeLabel} ${b.icon} ${b.name} — คลิกซ้ำที่ช่องสีเขียวเพื่อเปิดหน้าต่างยืนยัน`);
+                return;
+            }
+
+            pendingPlacement = { r, c, buildingId: b.id };
+            const titleEl = document.getElementById('confirm-title');
+            const detailEl = document.getElementById('confirm-detail');
+            if (titleEl) titleEl.textContent = prevBuilding ? `ยืนยันการอัปเกรดทับเป็น ${b.icon} ${b.name}` : `ยืนยันการวาง ${b.icon} ${b.name}`;
+            if (detailEl) {
+                const costText = `${b.costFood ? b.costFood + '🌾 ' : ''}${b.costGold}🪙 ${b.costMat}🧱`;
+                const refundText = prevBuilding ? ` • คืนทองจาก ${prevBuilding.name} 35% (+${overwriteRefund}🪙)` : '';
+                detailEl.textContent = `ตำแหน่ง (${r + 1}, ${c + 1}) • ใช้ทรัพยากร ${costText}${refundText} • ${b.desc}`;
+            }
+            openModal('confirm-modal');
+        }
+
+        function executeBuildPlacement(r, c, buildingId) {
+            if (!state || !inBounds(r, c)) return;
+            const tile = state.grid[r][c];
+            if (tile.terrain === 'river') return;
+            const prevBuilding = tile.building ? BUILDING_MAP[tile.building] : null;
+            if (tile.building && !canOverwriteBuilding(tile.building, buildingId)) return;
+            const b = BUILDING_MAP[buildingId];
+            if (!b || state.era < b.era) return;
+            if (b.id === 'quarry_drill' && tile.terrain !== 'rocky') return;
+            const overwriteRefund = prevBuilding ? Math.floor(prevBuilding.costGold * 0.35) : 0;
+            const effectiveGold = state.gold + overwriteRefund;
+            if (state.food < b.costFood || effectiveGold < b.costGold || state.mat < b.costMat) {
+                playSfx('error');
+                showToast('ทรัพยากรไม่เพียงพอ');
+                return;
+            }
+            const yNow = calcYields();
+            if ((b.reqWisdom && state.wisdom < b.reqWisdom) || (b.reqPop && yNow.pop < b.reqPop)) {
+                playSfx('error');
+                showToast(`ต้องมีปัญญา ${b.reqWisdom || 0} และประชากร ${b.reqPop || 0}`);
+                return;
+            }
+
+            state.food -= b.costFood;
+            state.gold = state.gold + overwriteRefund - b.costGold;
+            state.mat -= b.costMat;
+            tile.building = b.id;
+            playSfx('build');
+            const popupText = prevBuilding ? `${b.icon} +${overwriteRefund}🪙` : b.icon;
+            floatingPopups.push({ r, c, text: popupText, start: performance.now() });
+            setHint(prevBuilding ? `🏗️ อัปเกรดทับ ${prevBuilding.name} เป็น ${b.name} สำเร็จ (คืน ${overwriteRefund}🪙)!` : `🏗️ สร้าง ${b.name} สำเร็จ!`);
+
+            if (b.id === 'taj' && !state.victory) {
+                state.victory = true;
+                const vBadge = document.getElementById('victory-badge');
+                if (vBadge) vBadge.style.display = 'inline-block';
+                const sum = document.getElementById('victory-summary');
+                if (sum) {
+                    sum.textContent = `ฟาโรห์ ${pharaohName} ทรงสร้างมหาพีระมิดสำเร็จในเทิร์นที่ ${state.turn} ด้วยปัญญา ${state.wisdom} หน่วย!`;
+                }
+                openModal('victory-modal');
+            }
+
+            updateHud();
+            renderDock();
+        }
+
+        window.confirmBuildPlacement = function () {
+            if (!pendingPlacement) return;
+            const { r, c, buildingId } = pendingPlacement;
+            pendingPlacement = null;
+            closeModal('confirm-modal');
+            executeBuildPlacement(r, c, buildingId);
+        };
+
+        window.cancelBuildConfirm = function () {
+            pendingPlacement = null;
+            closeModal('confirm-modal');
+        };
+
+        /* =====================================================================
+           8. UI SYNC, TOAST, INSPECTOR & RESET RECOVERY
+        ===================================================================== */
+        let toastTimer = null;
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notice');
+            if (!toast) return;
+            toast.textContent = String(msg || 'ทรัพยากรไม่เพียงพอ');
+            toast.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                toast.classList.remove('show');
+            }, 1800);
+        }
+
+        function setHint(text) {
+            const hint = document.getElementById('hint-bar');
+            if (hint) hint.textContent = String(text || '');
+        }
+
+        function updateInspector(tile) {
+            const el = document.getElementById('inspector');
+            if (!el || !state) return;
+            if (!tile || !inBounds(tile.r, tile.c)) {
+                el.textContent = 'ชี้หรือแตะช่องบนแผนที่เพื่อดูข้อมูล';
+                return;
+            }
+            const t = state.grid[tile.r][tile.c];
+            const terrainNames = {
+                river: 'แม่น้ำไนล์',
+                fertile: 'ที่ราบอุดมสมบูรณ์',
+                arid: 'ที่ราบแห้งแล้ง',
+                rocky: 'เนินหิน'
+            };
+            const b = t.building ? BUILDING_MAP[t.building] : null;
+            const adjRiver = isAdjacentToRiver(t.r, t.c) ? ' • ติดแม่น้ำ' : '';
+            let adjBonusText = '';
+            if (b && b.id !== 'demolish') {
+                const adjInfo = getSameCategoryAdjacencyInfo(t.r, t.c);
+                if (adjInfo.count > 0) {
+                    adjBonusText = ` • ติดประเภทเดียวกัน ${adjInfo.count} (+${adjInfo.pct}%)`;
+                }
+            }
+            const bText = b ? ` • ${b.icon} ${b.name} (+${b.wisdom}🕉️)${adjBonusText}` : ' • ว่าง';
+            el.textContent = `(${t.r + 1},${t.c + 1}) ${terrainNames[t.terrain] || t.terrain}${adjRiver}${bText}`;
+        }
+
+        function updateHud() {
+            if (!state) return;
+            const y = calcYields();
+            const eraObj = ERAS[Math.max(0, Math.min(ERAS.length - 1, state.era - 1))];
+            const nextEra = ERAS[state.era] || null;
+
+            const eraBadge = document.getElementById('era-badge');
+            const turnLabel = document.getElementById('turn-label');
+            const seedBadge = document.getElementById('seed-badge');
+            if (eraBadge) eraBadge.textContent = eraObj.name;
+            if (turnLabel) turnLabel.textContent = String(state.turn);
+            if (seedBadge) seedBadge.textContent = `แมพ #${String(state.seed).padStart(4, '0')}`;
+            syncPharaohLabels();
+
+            const setText = (id, val) => {
+                const n = document.getElementById(id);
+                if (n) n.textContent = String(val);
+            };
+            setText('res-food', state.food);
+            setText('res-gold', state.gold);
+            setText('res-mat', state.mat);
+            setText('res-wisdom', state.wisdom);
+            setText('res-pop', y.pop);
+
+            setText('rate-food', (y.netFood >= 0 ? '+' : '') + y.netFood);
+            setText('rate-gold', '+' + y.gold);
+            setText('rate-mat', '+' + y.mat);
+            setText('rate-wisdom', '+' + y.wisdom);
+            setText('rate-pop', `-${y.upkeepFood}🌾`);
+
+            const targetLabel = document.getElementById('era-target-label');
+            const bar = document.getElementById('era-bar');
+            const progText = document.getElementById('era-progress-text');
+            if (nextEra) {
+                const prevReqG = eraObj.reqGold;
+                const spanG = Math.max(1, nextEra.reqGold - prevReqG);
+                const pctG = Math.max(0, Math.min(1, (state.gold - prevReqG) / spanG));
+
+                const prevReqW = eraObj.reqWisdom;
+                const spanW = Math.max(1, nextEra.reqWisdom - prevReqW);
+                const pctW = Math.max(0, Math.min(1, (state.wisdom - prevReqW) / spanW));
+
+                const prevReqP = eraObj.reqPop;
+                const spanP = Math.max(1, nextEra.reqPop - prevReqP);
+                const pctP = Math.max(0, Math.min(1, (y.pop - prevReqP) / spanP));
+
+                const pct = ((pctG + pctW + pctP) / 3) * 100;
+                if (targetLabel) targetLabel.textContent = `เป้าหมาย ${nextEra.name}:`;
+                if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+                if (progText) progText.textContent = `${state.gold}/${nextEra.reqGold}🪙 • ${state.wisdom}/${nextEra.reqWisdom}🕉️ • ${y.pop}/${nextEra.reqPop}👥`;
+            } else {
+                if (targetLabel) targetLabel.textContent = 'ยุคสูงสุด:';
+                if (bar) bar.style.width = '100%';
+                if (progText) progText.textContent = `${state.gold}🪙 • ${state.wisdom}🕉️ • ${y.pop}👥 (สร้างมหาพีระมิดเพื่อชนะ)`;
+            }
+        }
+
+        function renderDock() {
+            const list = document.getElementById('dock-list');
+            if (!list || !state) return;
+            list.innerHTML = '';
+
+            const activeB = BUILDING_MAP[selectedTool] || BUILDINGS[0];
+            const selLabel = document.getElementById('selected-label');
+            const descNextZoom = document.getElementById('card-desc-next-zoom');
+            if (selLabel) selLabel.textContent = `เลือก: ${activeB.icon} ${activeB.name}`;
+            if (descNextZoom) {
+                const targetDescId = expandedTool || selectedTool;
+                const targetB = BUILDING_MAP[targetDescId] || activeB;
+                const bonusPct = targetB && targetB.id !== 'demolish' ? Math.round((ADJ_BONUS_BY_ERA[targetB.era] || 0) * 100) : 0;
+                const bonusNote = bonusPct > 0 ? ` • ติดประเภทเดียวกัน +${bonusPct}%/ช่อง` : '';
+                descNextZoom.textContent = `${targetB.name}: ${targetB.desc}${bonusNote}`;
+            }
+
+            const categoryInfo = (b) => {
+                if (b.id === 'demolish') return { rank: 5, label: 'รื้อถอน' };
+                if (b.id === 'quarry_drill' || b.id === 'foundry') return { rank: 2, label: '🧱 วัสดุ' };
+                if (b.id === 'farm' || b.id === 'granary' || b.id === 'terraced_farm' || b.id === 'aqueduct_orchard' || b.id === 'royal_gardens') return { rank: 1, label: '🌾 อาหาร' };
+                if (b.id === 'bazaar' || b.id === 'grand_bazaar' || b.id === 'guildhall' || b.id === 'caravanserai') return { rank: 3, label: '🪙 ทองคำ' };
+                if (b.id === 'bath' || b.id === 'archive' || b.id === 'temple' || b.id === 'gurukul' || b.id === 'observatory' || b.id === 'taj') return { rank: 4, label: '🕉️ ปัญญา' };
+                return { rank: 0, label: '👥 ประชากร' };
+            };
+
+            const sortedBuildings = BUILDINGS.slice().sort((a, b) => {
+                const ca = categoryInfo(a);
+                const cb = categoryInfo(b);
+                if (ca.rank !== cb.rank) return ca.rank - cb.rank;
+                return a.era - b.era;
+            });
+
+            for (const b of sortedBuildings) {
+                const locked = state.era < b.era;
+                const yCur = calcYields();
+                const selTileObj = (selectedTile && inBounds(selectedTile.r, selectedTile.c)) ? state.grid[selectedTile.r][selectedTile.c] : null;
+                const canUpgradeSelected = selTileObj && canOverwriteBuilding(selTileObj.building, b.id);
+                const refundPreview = canUpgradeSelected ? Math.floor(BUILDING_MAP[selTileObj.building].costGold * 0.35) : 0;
+                const affordable = b.id === 'demolish' || (
+                    state.food >= b.costFood &&
+                    (state.gold + refundPreview) >= b.costGold &&
+                    state.mat >= b.costMat &&
+                    (!b.reqWisdom || state.wisdom >= b.reqWisdom) &&
+                    (!b.reqPop || yCur.pop >= b.reqPop)
+                );
+                const isSelected = selectedTool === b.id;
+                const cat = categoryInfo(b);
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'build-card' +
+                    (isSelected ? ' selected' : '') +
+                    (locked ? ' locked' : '') +
+                    (!locked && !affordable ? ' unaffordable' : '');
+
+                const costParts = [];
+                if (b.costFood) costParts.push(`${b.costFood}🌾`);
+                if (b.costGold) costParts.push(`${b.costGold}🪙`);
+                if (b.costMat) costParts.push(`${b.costMat}🧱`);
+                const costStr = locked ? `ยุค ${b.era}` : (costParts.length ? costParts.join(' ') : 'ฟรี');
+
+                card.innerHTML = `
+                    <div class="build-head"><span>${b.icon} ${b.name}</span></div>
+                    <div class="build-cat">${cat.label}</div>
+                    <div class="build-cost">${costStr}</div>
+                    <div class="build-yield">${b.desc}</div>
+                `;
+
+                card.addEventListener('click', function () {
+                    ensureAudio();
+                    if (locked) {
+                        playSfx('error');
+                        showToast(`ปลดล็อกในยุคที่ ${b.era}`);
+                        return;
+                    }
+                    if (!affordable) {
+                        playSfx('error');
+                        showToast('ทรัพยากรไม่เพียงพอ');
+                    }
+                    if (selectedTool === b.id) {
+                        expandedTool = expandedTool === b.id ? null : b.id;
+                    } else {
+                        selectedTool = b.id;
+                        expandedTool = b.id;
+                        stagedTile = null;
+                    }
+                    renderDock();
+                });
+
+                list.appendChild(card);
+            }
+        }
+
+        window.newMapGame = function () {
+            pendingPlacement = null;
+            stagedTile = null;
+            selectedTile = null;
+            hoverTile = null;
+            resetCamera();
+            state = createInitialState();
+            const vBadge = document.getElementById('victory-badge');
+            if (vBadge) vBadge.style.display = 'none';
+            hideErrorBanner();
+            resizeCanvasNow();
+            updateHud();
+            updateInspector(null);
+            renderDock();
+            setHint(`🗺️ สุ่มแมพใหม่ #${state.seed} สำเร็จ!`);
+            playSfx('turn');
+        };
+
+        window.recoverFromError = function () {
+            try {
+                pendingPlacement = null;
+                stagedTile = null;
+                state = createInitialState();
+                resetCamera();
+                hideErrorBanner();
+                resizeCanvasNow();
+                updateHud();
+                updateInspector(null);
+                renderDock();
+                if (bgmEnabled) startBgmLoop();
+                updateAudioLabels();
+                startRafLoop();
+            } catch (err) {
+                showErrorBanner(err && err.message ? err.message : 'รีเซ็ตไม่สำเร็จ');
+            }
+        };
+
+        window.openModal = function (id) {
+            const m = document.getElementById(id);
+            if (m) m.classList.add('open');
+        };
+        window.closeModal = function (id) {
+            const m = document.getElementById(id);
+            if (m) m.classList.remove('open');
+        };
+        window.backdropClose = function (ev, id) {
+            if (ev.target && ev.target.id === id) {
+                if (id === 'confirm-modal') {
+                    pendingPlacement = null;
+                    stagedTile = null;
+                }
+                closeModal(id);
+            }
+        };
+
+        window.addEventListener('resize', scheduleResize, { passive: true });
+
+        // Boot
+        try {
+            loadPharaohName();
+            const nameInput = document.getElementById('pharaoh-name-input');
+            if (nameInput) {
+                nameInput.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Enter') {
+                        ev.preventDefault();
+                        startGameFromIntro();
+                    }
+                });
+            }
+            state = createInitialState();
+            const turnBtn = document.getElementById('btn-end-turn');
+            if (turnBtn) {
+                turnBtn.addEventListener('click', function () {
+                    ensureAudio();
+                    endTurn();
+                });
+            }
+            resizeCanvasNow();
+            updateHud();
+            renderDock();
+            if (bgmEnabled) startBgmLoop();
+            updateAudioLabels();
+            introRafId = requestAnimationFrame(drawIntroArtwork);
+            startRafLoop();
+        } catch (err) {
+            showErrorBanner(err && err.message ? err.message : 'เริ่มเกมไม่สำเร็จ');
+        }
+    })();
+    </script>
+</body>
+</html>

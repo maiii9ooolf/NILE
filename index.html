@@ -15,6 +15,14 @@
             --indigo-800: #1e2d52;
             --indigo-700: #2b4173;
             --terracotta: #b44c2b;
+            --terracotta-dark: #7c2d12;
+            --gold: #d97706;
+            --saffron: #f59e0b;
+            --sky: #0ea5e9;
+            --border: #c9b18b;
+            --radius: 14px;
+            --shadow: 0 8px 24px rgba(36, 29, 24, 0.14);
+        }
         * {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
@@ -51,9 +59,10 @@
             z-index: 120;
             background: #140f0a;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            padding: 16px;
+            justify-content: flex-end;
+            padding: 16px 16px max(24px, env(safe-area-inset-bottom));
             overflow-y: auto;
             transition: opacity 0.35s ease, visibility 0.35s ease;
         }
@@ -69,30 +78,33 @@
             height: 100%;
             display: block;
             z-index: 0;
+            pointer-events: none;
         }
         .intro-ui {
             position: relative;
-            z-index: 1;
+            z-index: 2;
             width: 100%;
-            max-width: 440px;
-            margin-top: auto;
-            margin-bottom: clamp(24px, 7vh, 64px);
-            background: transparent;
-            border: none;
+            max-width: 420px;
+            margin: 0 auto;
+            background: rgba(18, 13, 8, 0.72);
+            border: 1px solid rgba(235, 194, 110, 0.35);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border-radius: 20px;
-            padding: 10px 8px 6px;
+            padding: 16px 14px 14px;
             color: #fdf8ee;
             text-align: center;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
         }
         .intro-badge {
             display: none;
         }
         .intro-field-label {
             display: block;
-            font-size: clamp(16px, 2.8vw, 22px);
+            font-size: clamp(16px, 2.8vw, 20px);
             font-weight: 700;
             color: #f3d58d;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             text-align: center;
             text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
         }
@@ -100,7 +112,7 @@
             display: flex;
             gap: 8px;
             align-items: stretch;
-            margin-bottom: 18px;
+            margin-bottom: 12px;
         }
         #pharaoh-name-input {
             flex: 1;
@@ -108,14 +120,14 @@
             background: rgba(20, 14, 9, 0.88);
             color: #f7e3ad;
             border: 1.5px solid rgba(235, 194, 110, 0.72);
-            border-radius: 16px;
-            padding: 14px 16px;
+            border-radius: 14px;
+            padding: 12px 14px;
             font-size: 16px;
             font-weight: 600;
             font-family: inherit;
             text-align: center;
             outline: none;
-            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.45);
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0, 0, 0, 0.4);
         }
         #pharaoh-name-input::placeholder {
             color: rgba(217, 191, 138, 0.62);
@@ -127,13 +139,43 @@
         .btn-pharaoh-name {
             display: none;
         }
+        .intro-mode-group {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .intro-mode-btn {
+            background: rgba(20, 14, 9, 0.84);
+            color: #f3e4c3;
+            border: 1.5px solid rgba(235, 194, 110, 0.38);
+            border-radius: 14px;
+            padding: 10px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .intro-mode-btn small {
+            font-size: 10px;
+            font-weight: 500;
+            color: rgba(243, 213, 141, 0.78);
+        }
+        .intro-mode-btn.active {
+            background: rgba(180, 76, 43, 0.45);
+            border-color: #fde68a;
+            color: #fffbeb;
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
+        }
         .btn-start-game {
             width: 100%;
             background: linear-gradient(180deg, #f6dc99 0%, #dfa94c 52%, #bd7d24 100%);
             color: #241608;
             border: 1.5px solid #fff0be;
-            border-radius: 16px;
-            padding: 14px 20px;
+            border-radius: 14px;
+            padding: 13px 20px;
             font-size: 18px;
             font-weight: 800;
             letter-spacing: 0.3px;
@@ -640,6 +682,20 @@
                 <input id="pharaoh-name-input" type="text" maxlength="28" value="" placeholder="เช่น รามเสส, ฮัตเชปซุต" autocomplete="off">
                 <button type="button" id="btn-set-pharaoh" class="btn-pharaoh-name" onclick="applyPharaohName()">บันทึกชื่อฟาโรห์</button>
             </div>
+            <div class="intro-mode-group" role="radiogroup" aria-label="เลือกโหมดเกม">
+                <button type="button" id="intro-mode-easy" class="intro-mode-btn" role="radio" aria-checked="false" onclick="selectIntroGameMode('easy')">
+                    <span>🌿 อีซี่</span>
+                    <small>ต้นทุนถูกลง &amp; ผลผลิตเพิ่ม</small>
+                </button>
+                <button type="button" id="intro-mode-normal" class="intro-mode-btn active" role="radio" aria-checked="true" onclick="selectIntroGameMode('normal')">
+                    <span>🏛️ โหมดปกติ</span>
+                    <small>ใช้ทรัพยากร &amp; ปลดล็อกตามยุค</small>
+                </button>
+                <button type="button" id="intro-mode-creative" class="intro-mode-btn" role="radio" aria-checked="false" onclick="selectIntroGameMode('creative')">
+                    <span>🎨 ครีเอทีฟ</span>
+                    <small>สร้างได้ทุกอย่าง ไม่ใช้ทรัพยากร</small>
+                </button>
+            </div>
             <button type="button" id="btn-start-game" class="btn-start-game" onclick="startGameFromIntro()">เข้าสู่เกม</button>
             <div class="intro-subnote">15×15 แผนที่ไอโซเมตริก • 4 ยุคอียิปต์ • สร้างมหาพีระมิดเพื่อชัยชนะ</div>
         </div>
@@ -664,6 +720,10 @@
                 </div>
 
                 <div class="controls">
+                    <button type="button" id="btn-creative" class="btn-ghost" title="เปิด/ปิดโหมดสร้างสรรค์ (ไม่ใช้ทรัพยากร)" aria-label="โหมดสร้างสรรค์" aria-pressed="false" onclick="toggleCreativeMode()">
+                        <span>🎨</span>
+                        <span>ครีเอทีฟ</span>
+                    </button>
                     <button type="button" id="btn-bgm" class="btn-ghost active" title="เปิด/ปิดเพลงประกอบ" aria-label="เปิด/ปิดเพลงประกอบ" aria-pressed="true" onclick="toggleBgm()">
                         <span id="bgm-icon">🎵</span>
                     </button>
@@ -722,6 +782,8 @@
     <main>
         <div class="toolbar">
             <div class="toolbar-group">
+                <span id="easy-badge" class="badge-seed" style="display:none;background:#dcfce7;color:#166534;">🌿 โหมดอีซี่: ต้นทุน -35% • ผลผลิต +30%</span>
+                <span id="creative-badge" class="badge-seed" style="display:none;background:#dbeafe;color:#1e3a8a;">🎨 โหมดครีเอทีฟ: ไม่ใช้ทรัพยากร</span>
                 <span id="victory-badge" class="badge-seed" style="display:none;background:#fef3c7;color:#92400e;">🏆 สร้างพีระมิดสำเร็จ!</span>
                 <span id="card-desc-next-zoom" class="zoom-desc">เพิ่มประชากร +10 และทองคำ +1</span>
             </div>
@@ -770,14 +832,8 @@
             1. ตรวจอาหารสุทธิ (`+ / -`), ทรัพยากร และระยะห่างจากเกณฑ์เปลี่ยนยุค<br>
             2. เลือกช่องใช้โบนัสพื้นที่/ติดกัน 4 ทิศ (หรืออัปเกรดทับ/รื้อถอนคืนทอง 35%)<br>
             3. กด <strong>จบเทิร์น ▶</strong> เพื่อรับผลผลิตสุทธิ หักค่าอาหารประชากร ตรวจรอบโตประชากร และเลื่อนยุคอัตโนมัติหากครบเกณฑ์</p>
-            <p><strong>ผัง &amp; โบนัส:</strong> ทำเกษตรใกล้แม่น้ำ/ที่ราบอุดม • เหมืองหินกิซาลงบนเนินหินเท่านั้น • วางการ์ดประเภทเดียวกันติดกัน 4 ทิศได้โบนัสตามยุค (+10% ถึง +40%) • อัปเกรดทับหรือรื้อถอนได้ทองคืน 35%</p>
-            <p><strong>เปลี่ยนยุค (หักทองจริง):</strong> ยุค 2 (200🪙/🕉️/👥) • ยุค 3 (1,000🪙/🕉️/👥) • ยุค 4 (5,000🪙/🕉️/👥)</p>
-            <p><strong>ประชากร:</strong> เติบโตตามรอบยุค (+5%/5, +10%/10, +15%/15, +20%/20 เทิร์น อย่างน้อย +1👥) และใช้ค่าอาหารทุกเทิร์น</p>
-            <p><strong>คำแนะนำที่เป็นประโยชน์:</strong><br>
-            • เผื่อทองคำไว้เปลี่ยนยุคเสมอ เพราะระบบจะหักทองจริงเมื่อถึงเกณฑ์<br>
-            • ปั้นปัญญาต้นเกมด้วยการวาง <em>สระชำระล้างศักดิ์สิทธิ์</em> ติด <em>เรือนโคลนริมไนล์</em> แล้วต่อด้วย <em>หอบันทึกปาปิรุส</em> ในยุค 2<br>
-            • จัดกลุ่มการ์ดประเภทเดียวกันเป็นบล็อกติดกัน 4 ทิศ และใช้อัปเกรดทับแทนการรื้อถอนเพื่อประหยัดเวลา<br>
-            • หากเสียงเงียบ ให้คลิกปุ่มเสียงหรือเปิดไฟล์ในแท็บเบราว์เซอร์เพื่อปลดล็อกเสียง</p>
+            <p><strong>ผัง &amp; โบนัส:</strong> ทำเกษตรใกล้แม่น้ำ/ที่ราบอุดม • เหมืองหินกิซาลงบนเนินหินเท่านั้น • วางการ์ดประเภทเดียวกันติดกัน 4 ทิศได้โบนัสตามยุค (+10% ถึง +40%) • หอการค้าทะเลแดงและกองคาราวานทะเลทรายวางทับตลาดได้</p>
+            <p><strong>โหมดครีเอทีฟ (Creative Mode):</strong> เลือกได้ตั้งแต่หน้าใส่ชื่อ หรือกดปุ่ม <strong>🎨 ครีเอทีฟ</strong> ในเกมเพื่อสร้างได้ทุกการ์ด ทุกยุค วางทับได้เฉพาะการ์ดประเภทเดียวกัน และไม่หักทรัพยากร</p>
             <div class="modal-actions">
                 <button type="button" class="btn-primary" onclick="closeModal('guide-modal')">เข้าใจแล้ว</button>
             </div>
@@ -838,10 +894,117 @@
         });
 
         /* =====================================================================
-           PHARAOH NAME & INTRO OVERLAY CONTROLLER
+           PHARAOH NAME, GAME MODE & INTRO OVERLAY CONTROLLER
         ===================================================================== */
         const PHARAOH_STORAGE_KEY = 'nile_dotp_pharaoh_name';
         let pharaohName = 'รามเสส';
+        let creativeMode = false;
+        let easyMode = false;
+        let selectedIntroMode = 'normal';
+
+        function getModeModifiers() {
+            if (creativeMode) {
+                return { costMult: 0, yieldMult: 1, upkeepMult: 0, eraReqMult: 0, refundRate: 0 };
+            }
+            if (easyMode) {
+                return { costMult: 0.65, yieldMult: 1.30, upkeepMult: 0.5, eraReqMult: 0.65, refundRate: 0.5 };
+            }
+            return { costMult: 1, yieldMult: 1, upkeepMult: 1, eraReqMult: 1, refundRate: 0.35 };
+        }
+
+        function getScaledCost(building) {
+            if (!building || building.id === 'demolish') {
+                return { food: 0, gold: 0, mat: 0 };
+            }
+            if (creativeMode) {
+                return { food: 0, gold: 0, mat: 0 };
+            }
+            if (building.id === 'taj') {
+                return {
+                    food: building.costFood,
+                    gold: building.costGold,
+                    mat: building.costMat
+                };
+            }
+            const mult = getModeModifiers().costMult;
+            return {
+                food: building.costFood > 0 ? Math.max(1, Math.round(building.costFood * mult)) : 0,
+                gold: building.costGold > 0 ? Math.max(1, Math.round(building.costGold * mult)) : 0,
+                mat: building.costMat > 0 ? Math.max(1, Math.round(building.costMat * mult)) : 0
+            };
+        }
+
+        function syncCreativeModeUI() {
+            const btn = document.getElementById('btn-creative');
+            if (btn) {
+                btn.classList.toggle('active', creativeMode);
+                btn.setAttribute('aria-pressed', creativeMode ? 'true' : 'false');
+            }
+            const cBadge = document.getElementById('creative-badge');
+            if (cBadge) cBadge.style.display = creativeMode ? 'inline-block' : 'none';
+
+            const eBadge = document.getElementById('easy-badge');
+            if (eBadge) eBadge.style.display = (!creativeMode && easyMode) ? 'inline-block' : 'none';
+
+            const easyBtn = document.getElementById('intro-mode-easy');
+            const normalBtn = document.getElementById('intro-mode-normal');
+            const creativeBtn = document.getElementById('intro-mode-creative');
+            if (easyBtn) {
+                const active = selectedIntroMode === 'easy';
+                easyBtn.classList.toggle('active', active);
+                easyBtn.setAttribute('aria-checked', active ? 'true' : 'false');
+            }
+            if (normalBtn) {
+                const active = selectedIntroMode === 'normal';
+                normalBtn.classList.toggle('active', active);
+                normalBtn.setAttribute('aria-checked', active ? 'true' : 'false');
+            }
+            if (creativeBtn) {
+                const active = selectedIntroMode === 'creative';
+                creativeBtn.classList.toggle('active', active);
+                creativeBtn.setAttribute('aria-checked', active ? 'true' : 'false');
+            }
+        }
+
+        window.selectIntroGameMode = function (mode) {
+            try { ensureAudio(); } catch (_) {}
+            if (mode === 'creative') {
+                selectedIntroMode = 'creative';
+                creativeMode = true;
+                easyMode = false;
+            } else if (mode === 'easy') {
+                selectedIntroMode = 'easy';
+                creativeMode = false;
+                easyMode = true;
+            } else {
+                selectedIntroMode = 'normal';
+                creativeMode = false;
+                easyMode = false;
+            }
+            syncCreativeModeUI();
+        };
+
+        window.toggleCreativeMode = function () {
+            try { ensureAudio(); } catch (_) {}
+            creativeMode = !creativeMode;
+            if (creativeMode) {
+                selectedIntroMode = 'creative';
+            } else {
+                selectedIntroMode = easyMode ? 'easy' : 'normal';
+            }
+            stagedTile = null;
+            pendingPlacement = null;
+            syncCreativeModeUI();
+            updateHud();
+            renderDock();
+            playSfx('turn');
+            showToast(creativeMode ? 'เปิด Creative Mode: สร้างได้ทุกอย่างไม่ใช้ทรัพยากร' : (easyMode ? 'กลับสู่ Easy Mode' : 'ปิด Creative Mode'));
+            setHint(
+                creativeMode
+                    ? '🎨 Creative Mode เปิดอยู่ — วางได้ทุกการ์ด ทุกยุค วางทับได้ และไม่หักทรัพยากร'
+                    : (easyMode ? '🌿 Easy Mode — ต้นทุน -35%, ผลผลิต +30% และค่าอาหารประชากรลดลง' : 'ปิด Creative Mode แล้ว — กลับสู่กติกาการใช้ทรัพยากรและยุคปกติ')
+            );
+        };
 
         function loadPharaohName() {
             try {
@@ -885,12 +1048,31 @@
             try { window.localStorage.setItem(PHARAOH_STORAGE_KEY, pharaohName); } catch (_) {}
             syncPharaohLabels();
 
+            creativeMode = selectedIntroMode === 'creative';
+            easyMode = selectedIntroMode === 'easy';
+            if (state && easyMode) {
+                state.food = Math.max(state.food, 60);
+                state.gold = Math.max(state.gold, 90);
+                state.mat = Math.max(state.mat, 50);
+            }
+            stagedTile = null;
+            pendingPlacement = null;
+            syncCreativeModeUI();
+            updateHud();
+            renderDock();
+
             const intro = document.getElementById('intro-screen');
             if (intro) intro.classList.add('hidden');
             stopIntroLoop();
-            unlockAudioOnGesture();
+            try { unlockAudioOnGesture(); } catch (_) {}
             resizeCanvasNow();
-            setHint(`👑 ยินดีต้อนรับฟาโรห์ ${pharaohName} สู่ลุ่มน้ำไนล์ — คลิกช่องว่างเพื่อสร้าง`);
+            setHint(
+                creativeMode
+                    ? `🎨 ยินดีต้อนรับฟาโรห์ ${pharaohName} (Creative Mode) — สร้างได้ทุกการ์ดไม่ใช้ทรัพยากร`
+                    : (easyMode
+                        ? `🌿 ยินดีต้อนรับฟาโรห์ ${pharaohName} (Easy Mode) — ต้นทุนถูกลง 35% และผลผลิตเพิ่ม 30%`
+                        : `👑 ยินดีต้อนรับฟาโรห์ ${pharaohName} สู่ลุ่มน้ำไนล์ — คลิกช่องว่างเพื่อสร้าง`)
+            );
         };
 
         function drawIntroArtwork(nowMs) {
@@ -910,7 +1092,6 @@
             ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
             const t = (nowMs || 0) * 0.001;
 
-            // Side frame bars like the reference poster on wide viewports
             const artW = Math.min(w, h * 0.68);
             const artX = (w - artW) * 0.5;
             ictx.fillStyle = '#120d08';
@@ -921,7 +1102,6 @@
             ictx.rect(artX, 0, artW, h);
             ictx.clip();
 
-            // Sunset twilight sky
             const skyGrad = ictx.createLinearGradient(0, 0, 0, h * 0.58);
             skyGrad.addColorStop(0, '#2a3346');
             skyGrad.addColorStop(0.35, '#5b4b4d');
@@ -930,14 +1110,12 @@
             ictx.fillStyle = skyGrad;
             ictx.fillRect(artX, 0, artW, h * 0.6);
 
-            // Soft clouds
             ictx.fillStyle = 'rgba(218, 185, 152, 0.24)';
             ictx.beginPath();
             ictx.ellipse(artX + artW * 0.34, h * 0.25, artW * 0.22, h * 0.011, 0, 0, Math.PI * 2);
             ictx.ellipse(artX + artW * 0.70, h * 0.29, artW * 0.14, h * 0.009, 0, 0, Math.PI * 2);
             ictx.fill();
 
-            // Setting sun behind the pyramids
             const sunX = artX + artW * 0.50;
             const sunY = h * 0.425;
             const sunR = Math.min(artW, h) * 0.115;
@@ -952,7 +1130,6 @@
             ictx.closePath();
             ictx.fill();
 
-            // Distant dunes
             ictx.fillStyle = '#8b572d';
             ictx.beginPath();
             ictx.moveTo(artX, h * 0.45);
@@ -963,7 +1140,6 @@
             ictx.closePath();
             ictx.fill();
 
-            // Secondary left pyramid
             ictx.fillStyle = '#6c4221';
             ictx.beginPath();
             ictx.moveTo(artX + artW * 0.26, h * 0.395);
@@ -972,7 +1148,6 @@
             ictx.closePath();
             ictx.fill();
 
-            // Main golden pyramid (lit left + shaded right)
             const mainPeakX = artX + artW * 0.355;
             const mainPeakY = h * 0.355;
             const mainBaseY = h * 0.485;
@@ -991,7 +1166,6 @@
             ictx.closePath();
             ictx.fill();
 
-            // Distant temple silhouettes on the right
             ictx.fillStyle = '#5c3619';
             ictx.fillRect(artX + artW * 0.66, h * 0.415, artW * 0.022, h * 0.048);
             ictx.fillRect(artX + artW * 0.705, h * 0.428, artW * 0.028, h * 0.036);
@@ -1003,7 +1177,6 @@
             ictx.closePath();
             ictx.fill();
 
-            // Warm sand expanse
             const sandGrad = ictx.createLinearGradient(0, h * 0.45, 0, h * 0.88);
             sandGrad.addColorStop(0, '#c68a44');
             sandGrad.addColorStop(0.55, '#a36b32');
@@ -1011,7 +1184,6 @@
             ictx.fillStyle = sandGrad;
             ictx.fillRect(artX, h * 0.45, artW, h * 0.55);
 
-            // Winding River Nile
             const riverGrad = ictx.createLinearGradient(0, h * 0.465, 0, h * 0.88);
             riverGrad.addColorStop(0, '#d8c28c');
             riverGrad.addColorStop(0.45, '#738f86');
@@ -1043,7 +1215,6 @@
             ictx.closePath();
             ictx.fill();
 
-            // Animated felucca sailboats on the Nile
             const boats = [
                 { baseX: 0.495, baseY: 0.59, scale: 0.85, drift: 0.012 },
                 { baseX: 0.445, baseY: 0.67, scale: 1.05, drift: -0.01 }
@@ -1070,7 +1241,6 @@
                 ictx.fill();
             }
 
-            // Green irrigated banks & foreground silhouettes
             ictx.fillStyle = '#404825';
             ictx.beginPath();
             ictx.ellipse(artX + artW * 0.16, h * 0.66, artW * 0.28, h * 0.12, -0.16, 0, Math.PI * 2);
@@ -1079,7 +1249,6 @@
             ictx.ellipse(artX + artW * 0.84, h * 0.66, artW * 0.30, h * 0.125, 0.16, 0, Math.PI * 2);
             ictx.fill();
 
-            // Lower vignette to frame the input & button cleanly
             const bottomFade = ictx.createLinearGradient(0, h * 0.66, 0, h);
             bottomFade.addColorStop(0, 'rgba(18, 13, 8, 0)');
             bottomFade.addColorStop(0.55, 'rgba(18, 13, 8, 0.72)');
@@ -1087,7 +1256,6 @@
             ictx.fillStyle = bottomFade;
             ictx.fillRect(artX, h * 0.66, artW, h * 0.34);
 
-            // Flying birds
             ictx.strokeStyle = '#241812';
             ictx.lineWidth = Math.max(1.6, artW * 0.0035);
             const birdDefs = [
@@ -1106,7 +1274,6 @@
                 ictx.stroke();
             }
 
-            // Golden NILE title, subtitle & Thai tagline
             const titleSize = Math.max(36, Math.min(74, artW * 0.145));
             const titleY = h * 0.105;
             const goldGrad = ictx.createLinearGradient(0, titleY - titleSize * 0.5, 0, titleY + titleSize * 0.5);
@@ -1245,7 +1412,7 @@
                 id: 'guildhall', name: 'หอการค้าทะเลแดง', icon: '🏛️', era: 3,
                 costFood: 20, costGold: 95, costMat: 48,
                 pop: 2, food: 0, gold: 22, mat: 2, wisdom: 5,
-                desc: 'อาณาจักรใหม่ (ยุค 3): ทองคำ +22, ปัญญา +5, วัสดุ +2, ประชากร +2'
+                desc: 'อาณาจักรใหม่ (ยุค 3): ทองคำ +22, ปัญญา +5, วัสดุ +2, ประชากร +2 (วางทับตลาดได้)'
             },
             {
                 id: 'observatory', name: 'หอดาราศาสตร์รา', icon: '🔭', era: 3,
@@ -1263,7 +1430,7 @@
                 id: 'caravanserai', name: 'กองคาราวานทะเลทราย', icon: '🐪', era: 4,
                 costFood: 30, costGold: 165, costMat: 85,
                 pop: 4, food: 8, gold: 32, mat: 6, wisdom: 10,
-                desc: 'ยุคปโตเลมี (ยุค 4): ทอง +32, ปัญญา +10, อาหาร +8, วัสดุ +6, ประชากร +4'
+                desc: 'ยุคปโตเลมี (ยุค 4): ทอง +32, ปัญญา +10, อาหาร +8, วัสดุ +6, ประชากร +4 (วางทับตลาดได้)'
             },
             {
                 id: 'royal_gardens', name: 'สวนหลวงฟาโรห์', icon: '🌺', era: 4,
@@ -1331,10 +1498,9 @@
 
         const SAME_TYPE_GROUPS = [
             new Set(['house', 'house_era2', 'house_era3', 'house_era4']),
-            new Set(['bazaar', 'grand_bazaar']),
+            new Set(['bazaar', 'grand_bazaar', 'guildhall', 'caravanserai']),
             new Set(['quarry_drill', 'foundry']),
             new Set(['bath', 'archive', 'gurukul', 'temple', 'observatory']),
-            new Set(['guildhall', 'caravanserai']),
             new Set(['farm', 'granary', 'terraced_farm', 'aqueduct_orchard', 'royal_gardens'])
         ];
 
@@ -1784,12 +1950,13 @@
                 }
             }
 
-            const upkeepFood = Math.ceil(pop / 2.2);
+            const mods = getModeModifiers();
+            const upkeepFood = Math.ceil((pop / 2.2) * mods.upkeepMult);
             const roundedPop = Math.round(pop);
-            const roundedFood = Math.round(food);
-            const roundedGold = Math.round(gold);
-            const roundedMat = Math.round(mat);
-            const roundedWisdom = Math.round(wisdom);
+            const roundedFood = Math.round(food * mods.yieldMult);
+            const roundedGold = Math.round(gold * mods.yieldMult);
+            const roundedMat = Math.round(mat * mods.yieldMult);
+            const roundedWisdom = Math.round(wisdom * mods.yieldMult);
             const netFood = roundedFood - upkeepFood;
 
             return {
@@ -1805,15 +1972,19 @@
 
         function checkEraProgression() {
             const y = calcYields();
+            const reqMult = getModeModifiers().eraReqMult;
             while (state.era < ERAS.length) {
                 const nextEra = ERAS[state.era];
                 if (!nextEra) break;
-                if (state.gold >= nextEra.reqGold && state.wisdom >= nextEra.reqWisdom && y.pop >= nextEra.reqPop) {
-                    state.gold -= nextEra.reqGold;
+                const reqGold = Math.round(nextEra.reqGold * reqMult);
+                const reqWisdom = Math.round(nextEra.reqWisdom * reqMult);
+                const reqPop = Math.round(nextEra.reqPop * reqMult);
+                if (state.gold >= reqGold && state.wisdom >= reqWisdom && y.pop >= reqPop) {
+                    state.gold -= reqGold;
                     state.era = nextEra.id;
                     playSfx('era');
-                    spawnFloatingAtCenter(`-${nextEra.reqGold}🪙 → ยุค ${nextEra.id}`);
-                    setHint(`✨ ฟาโรห์ ${pharaohName} จ่าย ${nextEra.reqGold.toLocaleString()}🪙 เปลี่ยนผ่านสู่ ${nextEra.name}!`);
+                    spawnFloatingAtCenter(`-${reqGold}🪙 → ยุค ${nextEra.id}`);
+                    setHint(`✨ ฟาโรห์ ${pharaohName} จ่าย ${reqGold.toLocaleString()}🪙 เปลี่ยนผ่านสู่ ${nextEra.name}!`);
                 } else {
                     break;
                 }
@@ -1833,13 +2004,10 @@
                 state.mat = Math.max(0, Math.round(state.mat + y.mat));
                 state.wisdom = Math.max(0, Math.round(state.wisdom + y.wisdom));
 
-                let growthNote = '';
                 const growthRule = POP_GROWTH_BY_ERA[state.era] || POP_GROWTH_BY_ERA[1];
                 if (growthRule && state.turn % growthRule.interval === 0) {
                     const gainPop = Math.max(1, Math.ceil(y.pop * growthRule.rate));
                     state.bonusPop = (state.bonusPop || 0) + gainPop;
-                    const pctLabel = Math.round(growthRule.rate * 100);
-                    growthNote = ` • 👥+${gainPop} (เติบโต +${pctLabel}% ทุก ${growthRule.interval} เทิร์น)`;
                     spawnFloatingAtCenter(`+${gainPop} 👥`);
                 }
 
@@ -2255,7 +2423,6 @@
             const halfW = m.tileW * 0.5;
             const halfH = m.tileH * 0.5;
 
-            // Test tiles in reverse draw order (front-most first) using exact diamond hit-testing
             const candidates = [];
             for (let r = 0; r < GRID_SIZE; r++) {
                 for (let c = 0; c < GRID_SIZE; c++) {
@@ -2273,7 +2440,6 @@
                 }
             }
 
-            // Fallback to analytical inverse transform clamped inside bounds
             const dx = px - m.originX;
             const dy = py - m.originY;
             const cExact = 0.5 * (dx / halfW + dy / halfH);
@@ -2557,6 +2723,8 @@
         function applyToolAt(r, c) {
             if (!state || !inBounds(r, c)) return;
             const tile = state.grid[r][c];
+            const bypassLocks = creativeMode;
+
             if (tile.terrain === 'river') {
                 stagedTile = null;
                 playSfx('error');
@@ -2567,46 +2735,47 @@
             if (selectedTool === 'demolish') {
                 if (!tile.building) return;
                 const prev = BUILDING_MAP[tile.building];
-                const refund = prev ? Math.floor(prev.costGold * 0.35) : 0;
+                const prevCost = prev ? getScaledCost(prev) : { gold: 0 };
+                const refund = (!bypassLocks && prev) ? Math.floor(prevCost.gold * getModeModifiers().refundRate) : 0;
                 state.gold += refund;
                 tile.building = null;
                 stagedTile = null;
                 playSfx('demolish');
-                floatingPopups.push({ r, c, text: `+${refund}🪙`, start: performance.now() });
-                setHint(`🔨 รื้อถอนแล้ว ได้รับทองคำคืน ${refund}`);
+                floatingPopups.push({ r, c, text: bypassLocks ? '🔨' : `+${refund}🪙`, start: performance.now() });
+                setHint(bypassLocks ? '🔨 รื้อถอนแล้ว (Creative Mode)' : `🔨 รื้อถอนแล้ว ได้รับทองคำคืน ${refund}`);
                 updateHud();
                 renderDock();
                 return;
             }
 
-            if (tile.building) {
-                const b = BUILDING_MAP[selectedTool];
-                if (!b || !canOverwriteBuilding(tile.building, b.id)) {
-                    stagedTile = null;
-                    playSfx('error');
-                    setHint('⚠️ ช่องนี้มีสิ่งก่อสร้างอยู่แล้ว (วางทับได้เฉพาะการ์ดประเภทเดียวกันที่ยุคเท่ากันหรือสูงกว่า) หรือเลือก "รื้อถอน"');
-                    return;
-                }
-            }
-
             const b = BUILDING_MAP[selectedTool];
             if (!b) return;
-            if (b.id === 'quarry_drill' && tile.terrain !== 'rocky') {
+            const scaledCost = getScaledCost(b);
+
+            if (tile.building && !canOverwriteBuilding(tile.building, b.id)) {
+                stagedTile = null;
+                playSfx('error');
+                setHint('⚠️ ช่องนี้มีสิ่งก่อสร้างอยู่แล้ว (วางทับได้เฉพาะการ์ดประเภทเดียวกันที่ยุคเท่ากันหรือสูงกว่า) หรือเลือก "รื้อถอน"');
+                return;
+            }
+
+            if (!bypassLocks && b.id === 'quarry_drill' && tile.terrain !== 'rocky') {
                 stagedTile = null;
                 playSfx('error');
                 setHint('⛏️ เหมืองหินกิซาต้องสร้างบนช่องเนินหินเท่านั้น');
                 return;
             }
-            if (state.era < b.era) {
+            if (!bypassLocks && state.era < b.era) {
                 stagedTile = null;
                 playSfx('error');
                 setHint(`🔒 ${b.name} ปลดล็อกในยุคที่ ${b.era}`);
                 return;
             }
             const prevBuilding = tile.building ? BUILDING_MAP[tile.building] : null;
-            const overwriteRefund = prevBuilding ? Math.floor(prevBuilding.costGold * 0.35) : 0;
+            const prevCost = prevBuilding ? getScaledCost(prevBuilding) : { gold: 0 };
+            const overwriteRefund = (!bypassLocks && prevBuilding) ? Math.floor(prevCost.gold * getModeModifiers().refundRate) : 0;
             const effectiveGold = state.gold + overwriteRefund;
-            if (state.food < b.costFood || effectiveGold < b.costGold || state.mat < b.costMat) {
+            if (!bypassLocks && (state.food < scaledCost.food || effectiveGold < scaledCost.gold || state.mat < scaledCost.mat)) {
                 stagedTile = null;
                 playSfx('error');
                 showToast('ทรัพยากรไม่เพียงพอ');
@@ -2614,7 +2783,7 @@
                 return;
             }
             const yNow = calcYields();
-            if ((b.reqWisdom && state.wisdom < b.reqWisdom) || (b.reqPop && yNow.pop < b.reqPop)) {
+            if (!bypassLocks && ((b.reqWisdom && state.wisdom < b.reqWisdom) || (b.reqPop && yNow.pop < b.reqPop))) {
                 stagedTile = null;
                 playSfx('error');
                 showToast(`ต้องมีปัญญา ${b.reqWisdom || 0} และประชากร ${b.reqPop || 0}`);
@@ -2624,7 +2793,9 @@
 
             if (!stagedTile || stagedTile.r !== r || stagedTile.c !== c || stagedTile.buildingId !== b.id) {
                 stagedTile = { r, c, buildingId: b.id };
-                const modeLabel = prevBuilding ? `อัปเกรดทับ ${prevBuilding.icon} ${prevBuilding.name} (คืน ${overwriteRefund}🪙)` : 'วาง';
+                const modeLabel = prevBuilding
+                    ? (bypassLocks ? `วางทับ ${prevBuilding.icon} ${prevBuilding.name}` : `อัปเกรดทับ ${prevBuilding.icon} ${prevBuilding.name} (คืน ${overwriteRefund}🪙)`)
+                    : 'วาง';
                 setHint(`🟢 เลือกช่อง (${r + 1}, ${c + 1}) เพื่อ${modeLabel} ${b.icon} ${b.name} — คลิกซ้ำที่ช่องสีเขียวเพื่อเปิดหน้าต่างยืนยัน`);
                 return;
             }
@@ -2632,11 +2803,15 @@
             pendingPlacement = { r, c, buildingId: b.id };
             const titleEl = document.getElementById('confirm-title');
             const detailEl = document.getElementById('confirm-detail');
-            if (titleEl) titleEl.textContent = prevBuilding ? `ยืนยันการอัปเกรดทับเป็น ${b.icon} ${b.name}` : `ยืนยันการวาง ${b.icon} ${b.name}`;
+            if (titleEl) titleEl.textContent = prevBuilding ? `ยืนยันการวางทับเป็น ${b.icon} ${b.name}` : `ยืนยันการวาง ${b.icon} ${b.name}`;
             if (detailEl) {
-                const costText = `${b.costFood ? b.costFood + '🌾 ' : ''}${b.costGold}🪙 ${b.costMat}🧱`;
-                const refundText = prevBuilding ? ` • คืนทองจาก ${prevBuilding.name} 35% (+${overwriteRefund}🪙)` : '';
-                detailEl.textContent = `ตำแหน่ง (${r + 1}, ${c + 1}) • ใช้ทรัพยากร ${costText}${refundText} • ${b.desc}`;
+                if (bypassLocks) {
+                    detailEl.textContent = `ตำแหน่ง (${r + 1}, ${c + 1}) • 🎨 Creative Mode (ไม่ใช้ทรัพยากร) • ${b.desc}`;
+                } else {
+                    const costText = `${scaledCost.food ? scaledCost.food + '🌾 ' : ''}${scaledCost.gold}🪙 ${scaledCost.mat}🧱`;
+                    const refundText = prevBuilding ? ` • คืนทองจาก ${prevBuilding.name} ${Math.round(getModeModifiers().refundRate * 100)}% (+${overwriteRefund}🪙)` : '';
+                    detailEl.textContent = `ตำแหน่ง (${r + 1}, ${c + 1}) • ใช้ทรัพยากร ${costText}${refundText} • ${b.desc}`;
+                }
             }
             openModal('confirm-modal');
         }
@@ -2645,33 +2820,44 @@
             if (!state || !inBounds(r, c)) return;
             const tile = state.grid[r][c];
             if (tile.terrain === 'river') return;
+            const bypassLocks = creativeMode;
             const prevBuilding = tile.building ? BUILDING_MAP[tile.building] : null;
             if (tile.building && !canOverwriteBuilding(tile.building, buildingId)) return;
             const b = BUILDING_MAP[buildingId];
-            if (!b || state.era < b.era) return;
-            if (b.id === 'quarry_drill' && tile.terrain !== 'rocky') return;
-            const overwriteRefund = prevBuilding ? Math.floor(prevBuilding.costGold * 0.35) : 0;
+            if (!b) return;
+            const scaledCost = getScaledCost(b);
+            if (!bypassLocks && state.era < b.era) return;
+            if (!bypassLocks && b.id === 'quarry_drill' && tile.terrain !== 'rocky') return;
+            const prevCost = prevBuilding ? getScaledCost(prevBuilding) : { gold: 0 };
+            const overwriteRefund = (!bypassLocks && prevBuilding) ? Math.floor(prevCost.gold * getModeModifiers().refundRate) : 0;
             const effectiveGold = state.gold + overwriteRefund;
-            if (state.food < b.costFood || effectiveGold < b.costGold || state.mat < b.costMat) {
+            if (!bypassLocks && (state.food < scaledCost.food || effectiveGold < scaledCost.gold || state.mat < scaledCost.mat)) {
                 playSfx('error');
                 showToast('ทรัพยากรไม่เพียงพอ');
                 return;
             }
             const yNow = calcYields();
-            if ((b.reqWisdom && state.wisdom < b.reqWisdom) || (b.reqPop && yNow.pop < b.reqPop)) {
+            if (!bypassLocks && ((b.reqWisdom && state.wisdom < b.reqWisdom) || (b.reqPop && yNow.pop < b.reqPop))) {
                 playSfx('error');
                 showToast(`ต้องมีปัญญา ${b.reqWisdom || 0} และประชากร ${b.reqPop || 0}`);
                 return;
             }
 
-            state.food -= b.costFood;
-            state.gold = state.gold + overwriteRefund - b.costGold;
-            state.mat -= b.costMat;
+            if (!bypassLocks) {
+                state.food -= scaledCost.food;
+                state.gold = state.gold + overwriteRefund - scaledCost.gold;
+                state.mat -= scaledCost.mat;
+            }
             tile.building = b.id;
+            stagedTile = null;
             playSfx('build');
-            const popupText = prevBuilding ? `${b.icon} +${overwriteRefund}🪙` : b.icon;
+            const popupText = (prevBuilding && !bypassLocks) ? `${b.icon} +${overwriteRefund}🪙` : b.icon;
             floatingPopups.push({ r, c, text: popupText, start: performance.now() });
-            setHint(prevBuilding ? `🏗️ อัปเกรดทับ ${prevBuilding.name} เป็น ${b.name} สำเร็จ (คืน ${overwriteRefund}🪙)!` : `🏗️ สร้าง ${b.name} สำเร็จ!`);
+            setHint(
+                bypassLocks
+                    ? `🎨 สร้าง ${b.name} สำเร็จ (Creative Mode - ไม่ใช้ทรัพยากร)`
+                    : (prevBuilding ? `🏗️ อัปเกรดทับ ${prevBuilding.name} เป็น ${b.name} สำเร็จ (คืน ${overwriteRefund}🪙)!` : `🏗️ สร้าง ${b.name} สำเร็จ!`)
+            );
 
             if (b.id === 'taj' && !state.victory) {
                 state.victory = true;
@@ -2762,6 +2948,7 @@
             if (turnLabel) turnLabel.textContent = String(state.turn);
             if (seedBadge) seedBadge.textContent = `แมพ #${String(state.seed).padStart(4, '0')}`;
             syncPharaohLabels();
+            syncCreativeModeUI();
 
             const setText = (id, val) => {
                 const n = document.getElementById(id);
@@ -2782,23 +2969,28 @@
             const targetLabel = document.getElementById('era-target-label');
             const bar = document.getElementById('era-bar');
             const progText = document.getElementById('era-progress-text');
+            const reqMult = getModeModifiers().eraReqMult;
             if (nextEra) {
-                const prevReqG = eraObj.reqGold;
-                const spanG = Math.max(1, nextEra.reqGold - prevReqG);
+                const reqGold = Math.round(nextEra.reqGold * reqMult);
+                const reqWisdom = Math.round(nextEra.reqWisdom * reqMult);
+                const reqPop = Math.round(nextEra.reqPop * reqMult);
+
+                const prevReqG = Math.round(eraObj.reqGold * reqMult);
+                const spanG = Math.max(1, reqGold - prevReqG);
                 const pctG = Math.max(0, Math.min(1, (state.gold - prevReqG) / spanG));
 
-                const prevReqW = eraObj.reqWisdom;
-                const spanW = Math.max(1, nextEra.reqWisdom - prevReqW);
+                const prevReqW = Math.round(eraObj.reqWisdom * reqMult);
+                const spanW = Math.max(1, reqWisdom - prevReqW);
                 const pctW = Math.max(0, Math.min(1, (state.wisdom - prevReqW) / spanW));
 
-                const prevReqP = eraObj.reqPop;
-                const spanP = Math.max(1, nextEra.reqPop - prevReqP);
+                const prevReqP = Math.round(eraObj.reqPop * reqMult);
+                const spanP = Math.max(1, reqPop - prevReqP);
                 const pctP = Math.max(0, Math.min(1, (y.pop - prevReqP) / spanP));
 
                 const pct = ((pctG + pctW + pctP) / 3) * 100;
                 if (targetLabel) targetLabel.textContent = `เป้าหมาย ${nextEra.name}:`;
                 if (bar) bar.style.width = `${pct.toFixed(1)}%`;
-                if (progText) progText.textContent = `${state.gold}/${nextEra.reqGold}🪙 • ${state.wisdom}/${nextEra.reqWisdom}🕉️ • ${y.pop}/${nextEra.reqPop}👥`;
+                if (progText) progText.textContent = `${state.gold}/${reqGold}🪙 • ${state.wisdom}/${reqWisdom}🕉️ • ${y.pop}/${reqPop}👥`;
             } else {
                 if (targetLabel) targetLabel.textContent = 'ยุคสูงสุด:';
                 if (bar) bar.style.width = '100%';
@@ -2809,96 +3001,102 @@
         function renderDock() {
             const list = document.getElementById('dock-list');
             if (!list || !state) return;
-            list.innerHTML = '';
+            try {
+                list.innerHTML = '';
 
-            const activeB = BUILDING_MAP[selectedTool] || BUILDINGS[0];
-            const selLabel = document.getElementById('selected-label');
-            const descNextZoom = document.getElementById('card-desc-next-zoom');
-            if (selLabel) selLabel.textContent = `เลือก: ${activeB.icon} ${activeB.name}`;
-            if (descNextZoom) {
-                const targetDescId = expandedTool || selectedTool;
-                const targetB = BUILDING_MAP[targetDescId] || activeB;
-                const bonusPct = targetB && targetB.id !== 'demolish' ? Math.round((ADJ_BONUS_BY_ERA[targetB.era] || 0) * 100) : 0;
-                const bonusNote = bonusPct > 0 ? ` • ติดประเภทเดียวกัน +${bonusPct}%/ช่อง` : '';
-                descNextZoom.textContent = `${targetB.name}: ${targetB.desc}${bonusNote}`;
-            }
+                const activeB = BUILDING_MAP[selectedTool] || BUILDINGS[0];
+                const selLabel = document.getElementById('selected-label');
+                const descNextZoom = document.getElementById('card-desc-next-zoom');
+                if (selLabel) selLabel.textContent = `เลือก: ${activeB.icon} ${activeB.name}`;
+                if (descNextZoom) {
+                    const targetDescId = expandedTool || selectedTool;
+                    const targetB = BUILDING_MAP[targetDescId] || activeB;
+                    const bonusPct = targetB && targetB.id !== 'demolish' ? Math.round((ADJ_BONUS_BY_ERA[targetB.era] || 0) * 100) : 0;
+                    const bonusNote = bonusPct > 0 ? ` • ติดประเภทเดียวกัน +${bonusPct}%/ช่อง` : '';
+                    descNextZoom.textContent = `${targetB.name}: ${targetB.desc}${bonusNote}`;
+                }
 
-            const categoryInfo = (b) => {
-                if (b.id === 'demolish') return { rank: 5, label: 'รื้อถอน' };
-                if (b.id === 'quarry_drill' || b.id === 'foundry') return { rank: 2, label: '🧱 วัสดุ' };
-                if (b.id === 'farm' || b.id === 'granary' || b.id === 'terraced_farm' || b.id === 'aqueduct_orchard' || b.id === 'royal_gardens') return { rank: 0, label: '🌾 อาหาร' };
-                if (b.id === 'bazaar' || b.id === 'grand_bazaar' || b.id === 'guildhall' || b.id === 'caravanserai') return { rank: 1, label: '🪙 ทองคำ' };
-                if (b.id === 'bath' || b.id === 'archive' || b.id === 'temple' || b.id === 'gurukul' || b.id === 'observatory' || b.id === 'taj') return { rank: 3, label: '🕉️ ปัญญา' };
-                return { rank: 4, label: '👥 ประชากร' };
-            };
+                const categoryInfo = (b) => {
+                    if (b.id === 'demolish') return { rank: 5, label: 'รื้อถอน' };
+                    if (b.id === 'quarry_drill' || b.id === 'foundry') return { rank: 2, label: '🧱 วัสดุ' };
+                    if (b.id === 'farm' || b.id === 'granary' || b.id === 'terraced_farm' || b.id === 'aqueduct_orchard' || b.id === 'royal_gardens') return { rank: 0, label: '🌾 อาหาร' };
+                    if (b.id === 'bazaar' || b.id === 'grand_bazaar' || b.id === 'guildhall' || b.id === 'caravanserai') return { rank: 1, label: '🪙 ทองคำ' };
+                    if (b.id === 'bath' || b.id === 'archive' || b.id === 'temple' || b.id === 'gurukul' || b.id === 'observatory' || b.id === 'taj') return { rank: 3, label: '🕉️ ปัญญา' };
+                    return { rank: 4, label: '👥 ประชากร' };
+                };
 
-            const sortedBuildings = BUILDINGS.slice().sort((a, b) => {
-                const ca = categoryInfo(a);
-                const cb = categoryInfo(b);
-                if (ca.rank !== cb.rank) return ca.rank - cb.rank;
-                return a.era - b.era;
-            });
-
-            for (const b of sortedBuildings) {
-                const locked = state.era < b.era;
-                const yCur = calcYields();
-                const selTileObj = (selectedTile && inBounds(selectedTile.r, selectedTile.c)) ? state.grid[selectedTile.r][selectedTile.c] : null;
-                const canUpgradeSelected = selTileObj && canOverwriteBuilding(selTileObj.building, b.id);
-                const refundPreview = canUpgradeSelected ? Math.floor(BUILDING_MAP[selTileObj.building].costGold * 0.35) : 0;
-                const affordable = b.id === 'demolish' || (
-                    state.food >= b.costFood &&
-                    (state.gold + refundPreview) >= b.costGold &&
-                    state.mat >= b.costMat &&
-                    (!b.reqWisdom || state.wisdom >= b.reqWisdom) &&
-                    (!b.reqPop || yCur.pop >= b.reqPop)
-                );
-                const isSelected = selectedTool === b.id;
-                const cat = categoryInfo(b);
-
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.dataset.buildingId = b.id;
-                card.dataset.catRank = String(cat.rank);
-                card.className = 'build-card' +
-                    (isSelected ? ' selected' : '') +
-                    (locked ? ' locked' : '') +
-                    (!locked && !affordable ? ' unaffordable' : '');
-
-                const costParts = [];
-                if (b.costFood) costParts.push(`${b.costFood}🌾`);
-                if (b.costGold) costParts.push(`${b.costGold}🪙`);
-                if (b.costMat) costParts.push(`${b.costMat}🧱`);
-                const costStr = locked ? `ยุค ${b.era}` : (costParts.length ? costParts.join(' ') : 'ฟรี');
-
-                card.innerHTML = `
-                    <div class="build-head"><span>${b.icon} ${b.name}</span></div>
-                    <div class="build-cat">${cat.label}</div>
-                    <div class="build-cost">${costStr}</div>
-                    <div class="build-yield">${b.desc}</div>
-                `;
-
-                card.addEventListener('click', function () {
-                    ensureAudio();
-                    if (locked) {
-                        playSfx('error');
-                        showToast(`ปลดล็อกในยุคที่ ${b.era}`);
-                        return;
-                    }
-                    if (!affordable) {
-                        playSfx('error');
-                        showToast('ทรัพยากรไม่เพียงพอ');
-                    }
-                    if (selectedTool === b.id) {
-                        expandedTool = expandedTool === b.id ? null : b.id;
-                    } else {
-                        selectedTool = b.id;
-                        expandedTool = b.id;
-                        stagedTile = null;
-                    }
-                    renderDock();
+                const sortedBuildings = BUILDINGS.slice().sort((a, b) => {
+                    const ca = categoryInfo(a);
+                    const cb = categoryInfo(b);
+                    if (ca.rank !== cb.rank) return ca.rank - cb.rank;
+                    return a.era - b.era;
                 });
 
-                list.appendChild(card);
+                for (const b of sortedBuildings) {
+                    const locked = !creativeMode && state.era < b.era;
+                    const yCur = calcYields();
+                    const scaledCost = getScaledCost(b);
+                    const selTileObj = (selectedTile && inBounds(selectedTile.r, selectedTile.c)) ? state.grid[selectedTile.r][selectedTile.c] : null;
+                    const canUpgradeSelected = selTileObj && canOverwriteBuilding(selTileObj.building, b.id);
+                    const prevCost = canUpgradeSelected ? getScaledCost(BUILDING_MAP[selTileObj.building]) : { gold: 0 };
+                    const refundPreview = (!creativeMode && canUpgradeSelected) ? Math.floor(prevCost.gold * getModeModifiers().refundRate) : 0;
+                    const affordable = creativeMode || b.id === 'demolish' || (
+                        state.food >= scaledCost.food &&
+                        (state.gold + refundPreview) >= scaledCost.gold &&
+                        state.mat >= scaledCost.mat &&
+                        (!b.reqWisdom || state.wisdom >= b.reqWisdom) &&
+                        (!b.reqPop || yCur.pop >= b.reqPop)
+                    );
+                    const isSelected = selectedTool === b.id;
+                    const cat = categoryInfo(b);
+
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.dataset.buildingId = b.id;
+                    card.dataset.catRank = String(cat.rank);
+                    card.className = 'build-card' +
+                        (isSelected ? ' selected' : '') +
+                        (locked ? ' locked' : '') +
+                        (!locked && !affordable ? ' unaffordable' : '');
+
+                    const costParts = [];
+                    if (scaledCost.food) costParts.push(`${scaledCost.food}🌾`);
+                    if (scaledCost.gold) costParts.push(`${scaledCost.gold}🪙`);
+                    if (scaledCost.mat) costParts.push(`${scaledCost.mat}🧱`);
+                    const costStr = creativeMode ? 'ฟรี 🎨' : (locked ? `ยุค ${b.era}` : (costParts.length ? costParts.join(' ') : 'ฟรี'));
+
+                    card.innerHTML = `
+                        <div class="build-head"><span>${b.icon} ${b.name}</span></div>
+                        <div class="build-cat">${cat.label}</div>
+                        <div class="build-cost">${costStr}</div>
+                        <div class="build-yield">${b.desc}</div>
+                    `;
+
+                    card.addEventListener('click', function () {
+                        ensureAudio();
+                        if (locked) {
+                            playSfx('error');
+                            showToast(`ปลดล็อกในยุคที่ ${b.era}`);
+                            return;
+                        }
+                        if (!affordable) {
+                            playSfx('error');
+                            showToast('ทรัพยากรไม่เพียงพอ');
+                        }
+                        if (selectedTool === b.id) {
+                            expandedTool = expandedTool === b.id ? null : b.id;
+                        } else {
+                            selectedTool = b.id;
+                            expandedTool = b.id;
+                            stagedTile = null;
+                        }
+                        renderDock();
+                    });
+
+                    list.appendChild(card);
+                }
+            } catch (err) {
+                showErrorBanner(err && err.message ? err.message : 'แสดงแถบสิ่งก่อสร้างขัดข้อง');
             }
         }
 
@@ -2998,7 +3196,6 @@
 
         window.addEventListener('resize', scheduleResize, { passive: true });
 
-        // Prevent text copying and double-click / double-tap zoom
         document.addEventListener('copy', function (ev) {
             const active = document.activeElement;
             if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
@@ -3026,6 +3223,7 @@
         // Boot
         try {
             loadPharaohName();
+            syncCreativeModeUI();
             const nameInput = document.getElementById('pharaoh-name-input');
             if (nameInput) {
                 nameInput.addEventListener('keydown', function (ev) {

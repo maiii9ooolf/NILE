@@ -15,17 +15,17 @@
             --indigo-800: #1e2d52;
             --indigo-700: #2b4173;
             --terracotta: #b44c2b;
-            --terracotta-dark: #863319;
-            --saffron: #d97706;
-            --gold: #f59e0b;
-            --emerald: #10b981;
-            --sky: #38bdf8;
-            --border: #c8a66b;
-            --shadow: 0 12px 28px rgba(19, 29, 54, 0.16);
-            --radius: 14px;
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
         }
-
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+        }
 
         html, body {
             margin: 0;
@@ -716,15 +716,17 @@
     <!-- Guide Modal -->
     <div id="guide-modal" class="modal-backdrop" onclick="backdropClose(event, 'guide-modal')">
         <div class="modal-card">
-            <h2>📜 คู่มืออียิปต์: รุ่งอรุณแห่งอารยธรรม</h2>
-            <p><strong>เป้าหมาย:</strong> สะสมทรัพยากรเพื่อก้าวผ่าน 4 ยุคสมัย และสร้าง <strong>มหาพีระมิด</strong> (9,999🌾 9,999🪙 9,999🧱 9,999🕉️ 9,999👥) ในยุคที่ 4 เพื่อคว้าชัยชนะ</p>
-            <p><strong>เงื่อนไขเปลี่ยนยุค (หักทองคำจริงเมื่อครบเกณฑ์):</strong><br>
-            • ยุค 2: จ่าย 200🪙 • 200🕉️ • 200👥<br>
-            • ยุค 3: จ่าย 1,000🪙 • 1,000🕉️ • 1,000👥<br>
-            • ยุค 4: จ่าย 5,000🪙 • 5,000🕉️ • 5,000👥</p>
-            <p><strong>การเติบโตของประชากรตามยุค:</strong> ยุค 1 <strong>+5%</strong> ทุก 5 เทิร์น • ยุค 2 <strong>+10%</strong> ทุก 10 เทิร์น • ยุค 3 <strong>+15%</strong> ทุก 15 เทิร์น • ยุค 4 <strong>+20%</strong> ทุก 20 เทิร์น (อย่างน้อย +1👥) และประชากรจะบริโภคอาหารในแต่ละเทิร์น</p>
-            <p><strong>ภูมิประเทศ &amp; โบนัส:</strong> พื้นที่สีเขียวติดแม่น้ำช่วยเพิ่มผลผลิตให้ <em>ไร่ข้าวสาลีไนล์</em> ส่วน <em>เหมืองหินกิซา</em> ต้องสร้างบนเนินหินเท่านั้น • <em>สระชำระล้างศักดิ์สิทธิ์</em> ได้โบนัสปัญญาจากเรือนโคลนริมไนล์ข้างเคียง • <em>หอบันทึกปาปิรุส</em> (ยุค 2) ได้โบนัสปัญญาเมื่อติดสระชำระล้างศักดิ์สิทธิ์ • <strong>วางการ์ดประเภทเดียวกันติดกัน (4 ทิศ):</strong> ยุค 1 +10%, ยุค 2 +20%, ยุค 3 +30%, ยุค 4 +40% ต่อช่องที่ติดกัน</p>
-            <p><strong>การควบคุม:</strong> แตะช่องว่างครั้งแรกเพื่อดูโมเดลโปร่งแสง แตะซ้ำเพื่อยืนยันการวาง • ลากเพื่อเลื่อนมุมมอง • เลื่อนล้อเมาส์เพื่อซูม • รื้อถอนได้ทองคำคืน 35%</p>
+            <h2>📜 คู่มือเกม</h2>
+            <p><strong>เป้าหมาย:</strong> ผ่าน 4 ยุคและสร้าง <strong>มหาพีระมิด</strong> (9,999🌾 9,999🪙 9,999🧱 9,999🕉️ 9,999👥) เพื่อชนะ</p>
+            <p><strong>การวางของ:</strong> เลือกการ์ด → แตะช่องว่างดูตัวอย่างสีเขียว → แตะซ้ำเพื่อยืนยัน</p>
+            <p><strong>ผัง &amp; โบนัส:</strong> ทำเกษตรใกล้แม่น้ำ/ที่ราบอุดม • เหมืองหินกิซาลงบนเนินหินเท่านั้น • วางการ์ดประเภทเดียวกันติดกัน 4 ทิศได้โบนัสตามยุค (+10% ถึง +40%) • อัปเกรดทับหรือรื้อถอนได้ทองคืน 35%</p>
+            <p><strong>เปลี่ยนยุค (หักทองจริง):</strong> ยุค 2 (200🪙/🕉️/👥) • ยุค 3 (1,000🪙/🕉️/👥) • ยุค 4 (5,000🪙/🕉️/👥)</p>
+            <p><strong>ประชากร:</strong> เติบโตตามรอบยุค (+5%/5, +10%/10, +15%/15, +20%/20 เทิร์น อย่างน้อย +1👥) และใช้ค่าอาหารทุกเทิร์น</p>
+            <p><strong>คำแนะนำที่เป็นประโยชน์:</strong><br>
+            • เผื่อทองคำไว้เปลี่ยนยุคเสมอ เพราะระบบจะหักทองจริงเมื่อถึงเกณฑ์<br>
+            • ปั้นปัญญาต้นเกมด้วยการวาง <em>สระชำระล้างศักดิ์สิทธิ์</em> ติด <em>เรือนโคลนริมไนล์</em> แล้วต่อด้วย <em>หอบันทึกปาปิรุส</em> ในยุค 2<br>
+            • จัดกลุ่มการ์ดประเภทเดียวกันเป็นบล็อกติดกัน 4 ทิศ และใช้อัปเกรดทับแทนการรื้อถอนเพื่อประหยัดเวลา<br>
+            • หากเสียงเงียบ ให้คลิกปุ่มเสียงหรือเปิดไฟล์ในแท็บเบราว์เซอร์เพื่อปลดล็อกเสียง</p>
             <div class="modal-actions">
                 <button type="button" class="btn-primary" onclick="closeModal('guide-modal')">เข้าใจแล้ว</button>
             </div>
@@ -2819,6 +2821,31 @@
         };
 
         window.addEventListener('resize', scheduleResize, { passive: true });
+
+        // Prevent text copying and double-click / double-tap zoom
+        document.addEventListener('copy', function (ev) {
+            const active = document.activeElement;
+            if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+            ev.preventDefault();
+        });
+        document.addEventListener('selectstart', function (ev) {
+            const target = ev.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+            ev.preventDefault();
+        });
+        document.addEventListener('dblclick', function (ev) {
+            ev.preventDefault();
+        }, { passive: false });
+        let lastTouchEndMs = 0;
+        document.addEventListener('touchend', function (ev) {
+            const target = ev.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+            const now = Date.now();
+            if (now - lastTouchEndMs <= 300) {
+                ev.preventDefault();
+            }
+            lastTouchEndMs = now;
+        }, { passive: false });
 
         // Boot
         try {
